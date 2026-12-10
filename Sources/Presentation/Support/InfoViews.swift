@@ -64,6 +64,7 @@ struct AboutView: View {
             Section("계산 기준") {
                 LabeledContent("귀속연도", value: "\(String(model.rules.taxYear))년")
                 LabeledContent("규칙 버전", value: "v\(model.rules.version)")
+                LabeledContent("규칙 출처", value: model.rules.version > TaxRules.year2026.version ? "Supabase에서 받음" : "앱 내장")
                 Text("소득세법(2025.12.23 법률 제21221호, 2026.4.21 법률 제21548호), 조세특례제한법 제126조의2·제91조의28, 국세청 2026년 귀속 연말정산 미리보기 안내를 바탕으로 해요. 세법이 바뀌면 앱 업데이트 없이 새 규칙을 내려받아요.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
