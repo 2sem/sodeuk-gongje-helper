@@ -1,6 +1,7 @@
-// Supabase (free tier) settings. Put real values in Configs/Secrets.xcconfig (git-ignored).
-// Without them the app runs fully offline with the bundled tax rules.
-SUPABASE_URL =
-SUPABASE_ANON_KEY =
+// Supabase (free tier) project for public tax rules. The publishable key is a public client key;
+// RLS only allows reading published rows. Override in Configs/Secrets.xcconfig (git-ignored).
+// Without a reachable project the app runs fully offline with the bundled tax rules.
+SUPABASE_URL = https:/$()/dbfkqtrbjaahmktzyldh.supabase.co
+SUPABASE_ANON_KEY = sb_publishable_o4NG0zR-B8mfQdvjbSSo4Q_9xsa6vxw
 
 #include? "Secrets.xcconfig"

@@ -6,7 +6,7 @@
   <img src="docs/demo.gif" width="300" alt="소득공제도우미 데모">
 </p>
 
-▶️ 고화질 데모 영상: [docs/demo.mp4](docs/demo.mp4)
+▶️ **한국어 내레이션 데모 영상 (edge-tts)**: [docs/demo.mp4](https://github.com/2sem/tax-gongje-helper-ios/raw/main/docs/demo.mp4)
 
 | 얼마 쓸까 (메인) | 가족·상황 (고급) | 누가 공제받을까? |
 |---|---|---|
@@ -77,9 +77,34 @@ xcodebuild -workspace TaxGongjeHelper.xcworkspace -scheme TaxGongjeHelper \
 
 ### Supabase 연결
 
-1. Supabase 무료 프로젝트에서 `supabase/migrations/20261210000000_tax_rule_sets.sql`을 실행해요.
-2. `Configs/Secrets.xcconfig.example`을 `Configs/Secrets.xcconfig`로 복사하고 Project URL과 anon key를 넣어요.
-3. `tax_rule_sets`에 `TaxRules` JSON을 `is_published = true`로 넣어요. 앱이 더 높은 버전을 받아 캐시해요.
+이 저장소는 실제 Supabase 무료 프로젝트(`dbfkqtrbjaahmktzyldh`)에 연결되어 있어요(`Configs/App.xcconfig`).
+publishable key는 공개용 클라이언트 키예요. RLS로 공개된 행만 읽을 수 있어요.
+
+- 테이블: `public.tax_rule_sets` 한 개 (`tax_year`, `version`, `rules jsonb`, `is_published`)
+- 스키마: [`supabase/migrations/20261210000000_tax_rule_sets.sql`](supabase/migrations/20261210000000_tax_rule_sets.sql)
+- 시드: [`supabase/seed.sql`](supabase/seed.sql). 2026년 규칙 v2를 공개해요.
+- 동작:
+  1. 앱이 실행되면 내장 규칙(v1)으로 바로 계산해요.
+  2. Supabase에서 더 높은 버전(v2)을 받아 캐시하고 다시 계산해요.
+  3. 받은 규칙은 **내 환급액 → 계산 기준과 개인정보** 화면에 `규칙 출처: Supabase에서 받음`으로 표시돼요.
+
+#### 앱에서 Supabase를 쓰는 곳
+
+| 단계 | 파일 | 하는 일 |
+|---|---|---|
+| 1. 설정 | [`Configs/App.xcconfig`](Configs/App.xcconfig) → [`Project.swift`](Project.swift) | URL과 publishable key를 Info.plist의 `SUPABASE_URL`, `SUPABASE_ANON_KEY`로 넣어요 |
+| 2. 의존성 | [`Tuist/Package.swift`](Tuist/Package.swift) | `supabase-swift` SDK를 써요 |
+| 3. 클라이언트 생성 | [`Sources/App/AppContainer.swift`](Sources/App/AppContainer.swift) | Info.plist 값으로 `SupabaseTaxRulesDataSource`를 만들어 `DefaultTaxRulesRepository`에 주입해요 |
+| 4. 조회 | [`Sources/Data/Remote/TaxRulesRemoteDataSource.swift`](Sources/Data/Remote/TaxRulesRemoteDataSource.swift) | `tax_rule_sets`에서 `tax_year`가 맞고 `is_published = true`인 행 중 `version`이 가장 높은 것을 읽어요 |
+| 5. 캐시와 폴백 | [`Sources/Data/Repositories/DefaultTaxRulesRepository.swift`](Sources/Data/Repositories/DefaultTaxRulesRepository.swift) | 내장 규칙보다 버전이 높을 때만 받아서 UserDefaults에 캐시해요. 실패하면 캐시나 내장 규칙을 써요 |
+| 6. 호출 시점 | [`HomeView.swift`](Sources/Presentation/Home/HomeView.swift) `.task` → [`AppViewModel.refreshRules()`](Sources/Presentation/App/AppViewModel.swift) | 홈 화면이 뜰 때 한 번 받아요. 새 규칙이 오면 모든 계산을 다시 해요 |
+| 7. 표시 | [`InfoViews.swift`](Sources/Presentation/Support/InfoViews.swift) | 계산 기준 화면에 규칙 버전과 출처를 보여줘요 |
+
+Domain 계층은 `TaxRulesRepository` 프로토콜만 알아요. Supabase는 Data 계층 안에만 있어요.
+
+직접 프로젝트를 쓰려면:
+1. SQL Editor에서 마이그레이션과 `seed.sql`을 실행해요.
+2. `Configs/Secrets.xcconfig.example`을 `Configs/Secrets.xcconfig`로 복사해 URL과 key를 넣어요.
 
 ## 주의
 
