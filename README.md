@@ -1,26 +1,86 @@
 # 소득공제도우미
 
-직장인 연말정산 도우미 iOS 앱. **연봉만 넣으면 항목별로 얼마를 써야 얼마를 돌려받는지** 알려줘요.
+> 연봉만 넣으면 **"어디에 얼마를 써야 세금을 얼마나 돌려받는지"** 알려주는 직장인 연말정산 iOS 앱
 
-- 카드(25% 문턱 → 최대 한도), 연금저축·IRP, 고향사랑기부, 정치후원금, 월세, 청약, 의료비, 보험료, 국민성장펀드
-- 2026년 귀속 세법 기준, 실제 계산기로 항목별 "혜택 시작 금액 / 최대 혜택 금액 / 절세액"을 계산
-- 내 환급액 계산, 절세 팁, 서류 체크리스트
-- 개인 정보는 기기에만 저장. Supabase(무료 티어)는 공개된 세법 규칙 업데이트에만 사용
+<p align="center">
+  <img src="docs/demo.gif" width="300" alt="소득공제도우미 데모">
+</p>
 
-## 개발
+▶️ 고화질 데모 영상: [docs/demo.mp4](docs/demo.mp4)
+
+| 얼마 쓸까 (메인) | 가족·상황 (고급) | 누가 공제받을까? |
+|---|---|---|
+| <img src="docs/planner.png" width="240"> | <img src="docs/family.png" width="240"> | <img src="docs/claim-compare.png" width="240"> |
+
+## 왜 만들었나
+
+연말정산 공제 규칙은 복잡해요. "신용카드는 총급여 25%를 넘겨야 한다", "연금저축은 900만원까지" 같은 규칙을 알아도, **내 연봉이면 얼마를 써야 얼마가 돌아오는지**는 계산하기 어려워요.
+소득공제도우미는 연봉 하나만 넣으면 항목마다 이 숫자를 바로 보여줘요.
+
+## 주요 기능
+
+- **연봉별 지출 가이드 (메인)**: 항목마다 아래 세 숫자를 보여줘요.
+  - 혜택 시작 금액
+  - 혜택을 다 받는 금액
+  - 돌려받는 세금
+  - 대상 항목: 신용·체크카드, 대중교통, 연금저축·IRP, 고향사랑기부, 정치후원금, 월세, 주택청약, 의료비, 보장성 보험, 국민성장펀드
+- **돌려받는 비율 순 정렬**: "100원 쓰면 몇 원 돌아오나" 순으로 보여줘요.
+  - 생활비(카드), 저축(연금·청약), 기부를 구분해요.
+- **그래프와 슬라이더**: "이만큼 쓰면 이만큼 돌아와요" 곡선을 보여줘요. 고른 금액은 내 정보로 바로 저장돼요.
+- **가족·상황 (고급)**: 배우자, 자녀, 부모·조부모, 형제자매를 넣을 수 있어요.
+  - 가족 한 명당 줄어드는 세금을 보여줘요.
+  - 나이 요건이 안 맞으면 이유를 알려줘요.
+  - 월세 여부와 무주택 세대주 여부를 반영해요.
+- **누가 부모님 공제를 받을까?**: 형제자매나 배우자의 연봉을 넣으면 누가 받는 게 세금이 더 줄어드는지 비교해 추천해요.
+- **내 환급액**: 항목별 입력으로 예상 환급액이나 추가 납부액을 계산해요.
+  - 계산 내역, 절세 팁, 회사에 낼 서류 체크리스트도 있어요.
+- **개인정보 보호**: 연봉과 가족 정보는 기기에만 저장돼요. 서버로 보내지 않아요.
+
+## 기술 스택
+
+- **iOS 17+, SwiftUI, Swift Charts**
+- **Tuist**로 프로젝트 생성
+- **Clean Architecture**
+
+```
+App ──▶ Presentation (SwiftUI, @Observable ViewModel)
+   └──▶ Data (UserDefaults 저장소, Supabase 원격 세법 규칙)
+              └──▶ Domain (순수 Swift: TaxRules, YearEndTaxCalculator, UseCases)
+```
+
+  - `Domain`: 세율·공제 규칙(`TaxRules.year2026`), 연말정산 계산기, 유스케이스
+    - `EstimateSpendingPlanUseCase`: 항목별 문턱과 최대 혜택을 1만원 단위 이분 탐색으로 계산
+    - `CompareDependentClaimUseCase`: 부모님 공제를 누가 받을지 비교
+  - `Data`: 프로필 로컬 저장, 세법 규칙 원격 동기화와 캐시
+  - 단위 테스트 55개 (`DomainTests`, `DataTests`)
+- **Supabase (무료 티어)**: 세법 규칙 배포 서버로 써요.
+  - 세법은 매년 바뀌어요. `tax_rule_sets` 테이블에 새 규칙 JSON을 올리면, 앱 업데이트 없이 모든 사용자의 계산 기준이 바뀌어요.
+  - RLS로 공개된(`is_published`) 행만 anon으로 읽을 수 있어요.
+  - 개인정보는 보내지 않아요.
+  - 연결이 없으면 앱에 내장된 규칙으로 오프라인 동작해요.
+
+## 실행 방법
 
 ```sh
 brew install tuist
 tuist install
 tuist generate
+# Xcode에서 TaxGongjeHelper 스킴 실행
 ```
 
-구조: `Domain`(계산·유스케이스, 순수 Swift) ← `Data`(UserDefaults, Supabase) / `Presentation`(SwiftUI) ← `App`(조립).
+테스트:
 
-### Supabase (선택)
+```sh
+xcodebuild -workspace TaxGongjeHelper.xcworkspace -scheme TaxGongjeHelper \
+  -destination "id=$(xcrun simctl list devices available | grep -m1 iPhone | grep -oE '[0-9A-F-]{36}')" test
+```
 
-1. 무료 프로젝트 생성 후 `supabase/migrations`의 SQL 실행
-2. `Configs/Secrets.xcconfig.example`을 `Configs/Secrets.xcconfig`로 복사해 URL·anon key 입력
-3. `tax_rule_sets`에 `TaxRules` JSON을 `is_published = true`로 넣으면 앱이 새 버전을 내려받아요
+### Supabase 연결
 
-설정이 없으면 앱에 내장된 규칙으로 오프라인 동작해요.
+1. Supabase 무료 프로젝트에서 `supabase/migrations/20261210000000_tax_rule_sets.sql`을 실행해요.
+2. `Configs/Secrets.xcconfig.example`을 `Configs/Secrets.xcconfig`로 복사하고 Project URL과 anon key를 넣어요.
+3. `tax_rule_sets`에 `TaxRules` JSON을 `is_published = true`로 넣어요. 앱이 더 높은 버전을 받아 캐시해요.
+
+## 주의
+
+세법 수치는 2026년 귀속 기준으로 공개 자료를 조사해 반영한 **추정치**예요. 실제 신고는 국세청 홈택스 연말정산 미리보기와 회사 안내를 따르세요.
