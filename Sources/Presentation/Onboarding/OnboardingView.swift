@@ -103,12 +103,9 @@ struct OnboardingView: View {
                         }
                     }
                 ), in: 0...10)
-                Toggle("월세 살고 있어요", isOn: Binding(
-                    get: { model.profile.isHomeless && model.profile.monthlyRentPaid > 0 },
-                    set: { model.profile.monthlyRentPaid = $0 ? 6_000_000 : 0; if $0 { model.profile.isHomeless = true } }
-                ))
+                Toggle("월세 살고 있어요", isOn: $model.profile.isRenting)
             } footer: {
-                Text("자녀 나이·월세 금액은 홈 화면에서 자세히 고칠 수 있어요.")
+                Text("부모님·형제자매와 자녀 나이는 첫 화면 '가족·상황'에서 더 넣을 수 있어요.")
             }
             if model.profile.salary > 0 {
                 Section {

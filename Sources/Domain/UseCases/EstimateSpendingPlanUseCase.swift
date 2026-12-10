@@ -10,7 +10,7 @@ public struct EstimateSpendingPlanUseCase: Sendable {
     public func execute(profile: TaxProfile, rules: TaxRules) -> SpendingPlan {
         let calculator = YearEndTaxCalculator(rules: rules)
         guard profile.salary > 0 else {
-            return SpendingPlan(salary: 0, baseTax: 0, guides: [], combinedSpend: 0, combinedSaving: 0, combinedSavingsPortion: 0, combinedLivingPortion: 0)
+            return SpendingPlan(salary: 0, baseTax: 0, guides: [], combinedSpend: 0, combinedSaving: 0, familyBenefits: [], combinedSavingsPortion: 0, combinedLivingPortion: 0)
         }
         let base = baseProfile(from: profile, calculator: calculator)
         let baseTax = calculator.calculate(base).totalTax
@@ -33,9 +33,54 @@ public struct EstimateSpendingPlanUseCase: Sendable {
             },
             combinedSpend: planned.reduce(0) { $0 + $1.fullBenefitAt },
             combinedSaving: combinedSaving,
+            familyBenefits: familyBenefits(base: base, baseTax: baseTax, calculator: calculator),
             combinedSavingsPortion: planned.filter { $0.moneyType == .savings }.reduce(0) { $0 + $1.fullBenefitAt },
             combinedLivingPortion: planned.filter { $0.moneyType == .living }.reduce(0) { $0 + $1.fullBenefitAt }
         )
+    }
+
+    /// Prices each family member by recalculating without them.
+    func familyBenefits(base: TaxProfile, baseTax: Int, calculator: YearEndTaxCalculator) -> [FamilyBenefit] {
+        let rules = calculator.rules
+        let personal = rules.personal
+        func saving(_ change: (inout TaxProfile) -> Void) -> Int {
+            var without = base
+            change(&without)
+            return max(0, calculator.calculate(without).totalTax - baseTax)
+        }
+        func noTaxReason(_ saving: Int) -> String? {
+            saving == 0 && baseTax == 0 ? "낼 세금이 이미 0원이라 효과가 없어요" : nil
+        }
+
+        var benefits: [FamilyBenefit] = []
+        if base.hasSpouseDeduction {
+            let s = saving { $0.hasSpouseDeduction = false; $0.isSpouseDisabled = false }
+            benefits.append(.init(member: .spouse, saving: s, ineligibleReason: noTaxReason(s)))
+        }
+        for child in base.children {
+            let age = rules.taxYear - child.birthYear
+            let s = saving { $0.children.removeAll { $0.id == child.id } }
+            let reason = !child.isDisabled && age > personal.childMaxAge
+                ? "만 \(personal.childMaxAge)세가 넘은 자녀는 기본공제 대상이 아니에요 (장애인은 나이 무관)"
+                : noTaxReason(s)
+            benefits.append(.init(member: .child(child.id), saving: s, ineligibleReason: reason))
+        }
+        for dependent in base.dependents {
+            let s = saving { $0.dependents.removeAll { $0.id == dependent.id } }
+            var reason: String?
+            if !dependent.isDisabled {
+                switch dependent.relation {
+                case .parent where dependent.age < personal.parentMinAge:
+                    reason = "부모·조부모는 만 \(personal.parentMinAge)세 이상이어야 해요 (장애인은 나이 무관)"
+                case .sibling where dependent.age > personal.childMaxAge && dependent.age < personal.parentMinAge:
+                    reason = "형제자매는 만 \(personal.childMaxAge)세 이하 또는 \(personal.parentMinAge)세 이상이어야 해요"
+                default:
+                    break
+                }
+            }
+            benefits.append(.init(member: .dependent(dependent.id), saving: s, ineligibleReason: reason ?? noTaxReason(s)))
+        }
+        return benefits
     }
 
     /// The user's salary and family, with every spending category cleared, so each guide answers
@@ -166,7 +211,7 @@ public struct EstimateSpendingPlanUseCase: Sendable {
             maxSaving: maxSaving,
             currentSpend: currentSpend,
             currentSaving: max(0, saving(currentSpend)),
-            ineligibleReason: ineligibleReason(kind, salary: salary, rules: rules, baseTax: baseTax, maxSaving: maxSaving),
+            ineligibleReason: ineligibleReason(kind, profile: current, salary: salary, rules: rules, baseTax: baseTax, maxSaving: maxSaving),
             curve: curve
         )
     }
@@ -209,13 +254,17 @@ public struct EstimateSpendingPlanUseCase: Sendable {
         }
     }
 
-    private func ineligibleReason(_ kind: SpendingGuide.Kind, salary: Int, rules: TaxRules, baseTax: Int, maxSaving: Int) -> String? {
+    private func ineligibleReason(_ kind: SpendingGuide.Kind, profile: TaxProfile, salary: Int, rules: TaxRules, baseTax: Int, maxSaving: Int) -> String? {
         if baseTax == 0 { return "낼 세금이 0원이라 더 돌려받을 세금이 없어요" }
         switch kind {
         case .rent where salary > rules.rent.salaryLimit:
             return "총급여 \(Money.short(rules.rent.salaryLimit)) 이하만 받을 수 있어요"
+        case .rent where !profile.isRenting:
+            return "'월세 살아요'를 켜면 계산해 드려요"
         case .subscription where salary > rules.housing.subscriptionSalaryLimit:
             return "총급여 \(Money.short(rules.housing.subscriptionSalaryLimit)) 이하 무주택 세대주만 받을 수 있어요"
+        case .subscription where !(profile.isHomeless && profile.isHouseholdHead):
+            return "무주택 세대주만 받을 수 있어요"
         default:
             break
         }

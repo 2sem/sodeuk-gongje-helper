@@ -78,7 +78,26 @@ public struct SpendingPlan: Equatable, Sendable {
     /// 고를 수 있는 항목(`isPlannable`)을 혜택 최대치까지 썼을 때 (세금이 바닥나면 합보다 작아요).
     public var combinedSpend: Int
     public var combinedSaving: Int
+    /// 가족 한 명 한 명이 줄여 주는 세금 (인적공제·자녀세액공제).
+    public var familyBenefits: [FamilyBenefit]
     /// combinedSpend 중 저축으로 남는 돈과 생활비로 쓰는 돈.
     public var combinedSavingsPortion: Int
     public var combinedLivingPortion: Int
+}
+
+/// How much one family member lowers the tax (기본공제 + 추가공제 + 자녀세액공제).
+public struct FamilyBenefit: Equatable, Identifiable, Sendable {
+    public enum Member: Hashable, Sendable {
+        case spouse
+        case child(UUID)
+        case dependent(UUID)
+    }
+
+    public var member: Member
+    /// 지방소득세 포함
+    public var saving: Int
+    /// 공제 대상이 아닌 이유 (나이 요건 등)
+    public var ineligibleReason: String?
+
+    public var id: Member { member }
 }

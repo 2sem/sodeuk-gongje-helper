@@ -28,6 +28,8 @@ public struct TaxProfile: Codable, Equatable, Sendable {
     public var mortgageInterest = 0
     public var mortgageType: MortgageType = .longFixedNoGrace
     public var monthlyRentPaid = 0
+    /// 월세로 살고 있어요 (월세 세액공제 안내 여부)
+    public var isRenting = false
 
     public var pensionSavings = 0
     public var irp = 0

@@ -91,3 +91,62 @@ final class EstimateSpendingPlanUseCaseTests: XCTestCase {
 private func XCTAssertEqual(_ a: Int, _ b: Int, accuracy: Int, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
     XCTAssertLessThanOrEqual(abs(a - b), accuracy, "\(a) vs \(b) \(message)", file: file, line: line)
 }
+
+final class FamilyBenefitTests: XCTestCase {
+    let useCase = EstimateSpendingPlanUseCase()
+
+    func testElderlyParentGetsBasicAndElderlyDeduction() throws {
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        p.dependents = [DependentInfo(relation: .parent, age: 72)]
+        let benefit = try XCTUnwrap(useCase.execute(profile: p, rules: .year2026).familyBenefits.first)
+        XCTAssertNil(benefit.ineligibleReason)
+        // 기본 150만 + 경로 100만 = 250만 소득공제 × 15% × 1.1
+        XCTAssertEqual(Double(benefit.saving), 412_500, accuracy: 1_000)
+    }
+
+    func testYoungParentAndAdultSiblingAreNotEligible() {
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        p.dependents = [DependentInfo(relation: .parent, age: 55), DependentInfo(relation: .sibling, age: 25)]
+        let benefits = useCase.execute(profile: p, rules: .year2026).familyBenefits
+        XCTAssertEqual(benefits.count, 2)
+        XCTAssertTrue(benefits.allSatisfy { $0.saving == 0 && $0.ineligibleReason != nil })
+    }
+
+    func testDisabledSiblingIsEligibleAtAnyAge() throws {
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        p.dependents = [DependentInfo(relation: .sibling, age: 40, isDisabled: true)]
+        let benefit = try XCTUnwrap(useCase.execute(profile: p, rules: .year2026).familyBenefits.first)
+        XCTAssertNil(benefit.ineligibleReason)
+        XCTAssertGreaterThan(benefit.saving, 0)
+    }
+
+    func testChildIncludesChildTaxCredit() throws {
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        p.children = [ChildInfo(birthYear: 2014)]
+        let benefit = try XCTUnwrap(useCase.execute(profile: p, rules: .year2026).familyBenefits.first)
+        // 기본공제 150만 × 15% + 자녀세액공제 25만, 지방세 포함
+        XCTAssertEqual(Double(benefit.saving), (225_000 + 250_000) * 1.1, accuracy: 1_000)
+    }
+
+    func testRentNeedsRentingSituation() throws {
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        let notRenting = try XCTUnwrap(useCase.execute(profile: p, rules: .year2026).guides.first { $0.kind == .rent })
+        XCTAssertFalse(notRenting.isEligible)
+        p.isRenting = true
+        let renting = try XCTUnwrap(useCase.execute(profile: p, rules: .year2026).guides.first { $0.kind == .rent })
+        XCTAssertTrue(renting.isEligible)
+    }
+
+    func testSubscriptionNeedsHomelessHouseholdHead() throws {
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        p.isHouseholdHead = false
+        let guide = try XCTUnwrap(useCase.execute(profile: p, rules: .year2026).guides.first { $0.kind == .subscription })
+        XCTAssertFalse(guide.isEligible)
+    }
+}

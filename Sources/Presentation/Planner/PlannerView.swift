@@ -13,6 +13,7 @@ struct PlannerView: View {
                 VStack(spacing: 16) {
                     salaryCard
                     if model.plan.salary > 0 {
+                        FamilySituationCard()
                         summaryCard
                         guideList
                         Text("총급여·가족 정보로 계산한 추정치예요(지방소득세 포함). 다른 공제가 많으면 실제 혜택은 줄 수 있어요.")
@@ -66,23 +67,10 @@ struct PlannerView: View {
                 }
                 .font(.subheadline)
             }
-            if !model.profile.children.isEmpty || model.profile.hasSpouseDeduction || !model.profile.dependents.isEmpty {
-                Text(familySummary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.cardBackground))
         .padding(.top, 8)
-    }
-
-    private var familySummary: String {
-        var parts: [String] = []
-        if model.profile.hasSpouseDeduction { parts.append("배우자") }
-        if !model.profile.children.isEmpty { parts.append("자녀 \(model.profile.children.count)명") }
-        if !model.profile.dependents.isEmpty { parts.append("부양가족 \(model.profile.dependents.count)명") }
-        return "가족 공제 반영: " + parts.joined(separator: " · ")
     }
 
     private var summaryCard: some View {
@@ -112,6 +100,11 @@ struct PlannerView: View {
                     PlanStat(title: "생활비(카드)", amount: plan.combinedLivingPortion, color: SpendingGuide.MoneyType.living.color)
                     PlanStat(title: "저축", amount: plan.combinedSavingsPortion, color: SpendingGuide.MoneyType.savings.color)
                     PlanStat(title: "기부", amount: plan.combinedSpend - plan.combinedLivingPortion - plan.combinedSavingsPortion, color: SpendingGuide.MoneyType.donation.color)
+                }
+                if plan.combinedSaving >= plan.baseTax {
+                    Label("이만큼 쓰면 낼 세금이 0원이 돼요. 그 이상은 써도 더 돌려받지 못해요.", systemImage: "exclamationmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(Theme.payment)
                 }
                 ProgressView(value: Double(plan.combinedSaving), total: Double(max(plan.baseTax, 1)))
                     .tint(Theme.saving)
