@@ -3,10 +3,10 @@
 > 연봉만 넣으면 **"어디에 얼마를 써야 세금을 얼마나 돌려받는지"** 알려주는 직장인 연말정산 iOS 앱
 
 <p align="center">
-  <img src="docs/demo.gif" width="300" alt="소득공제도우미 데모">
+  <a href="https://youtube.com/shorts/f_kpMxEk4G0"><img src="docs/demo.gif" width="300" alt="소득공제도우미 데모 (YouTube에서 보기)"></a>
 </p>
 
-▶️ **한국어 내레이션 데모 영상 (edge-tts)**: [브라우저에서 재생](https://cdn.jsdelivr.net/gh/2sem/sodeuk-gongje-helper@main/docs/demo.mp4) · [파일 보기](docs/demo.mp4)
+<p align="center">▶️ <a href="https://youtube.com/shorts/f_kpMxEk4G0"><b>데모 영상 보기 (YouTube Shorts, 한국어 내레이션)</b></a></p>
 
 | 얼마 쓸까 (메인) | 가족·상황 (고급) | 누가 공제받을까? |
 |---|---|---|
