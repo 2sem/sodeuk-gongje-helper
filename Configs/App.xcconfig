@@ -1,0 +1,6 @@
+// Supabase (free tier) settings. Put real values in Configs/Secrets.xcconfig (git-ignored).
+// Without them the app runs fully offline with the bundled tax rules.
+SUPABASE_URL =
+SUPABASE_ANON_KEY =
+
+#include? "Secrets.xcconfig"

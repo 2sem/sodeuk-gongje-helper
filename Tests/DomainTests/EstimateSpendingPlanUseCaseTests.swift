@@ -1,0 +1,93 @@
+import XCTest
+@testable import Domain
+
+final class EstimateSpendingPlanUseCaseTests: XCTestCase {
+    let useCase = EstimateSpendingPlanUseCase()
+
+    func plan(salary: Int) -> SpendingPlan {
+        var p = TaxProfile()
+        p.salary = salary
+        return useCase.execute(profile: p, rules: .year2026)
+    }
+
+    func testEmptySalaryHasNoGuides() {
+        XCTAssertTrue(useCase.execute(profile: TaxProfile(), rules: .year2026).guides.isEmpty)
+    }
+
+    func testCardStartsAfterQuarterOfSalary() throws {
+        let card = try XCTUnwrap(plan(salary: 50_000_000).guides.first { $0.kind == .card })
+        // 문턱 1,250만원을 넘어야 공제가 시작돼요.
+        XCTAssertEqual(card.startsAfter, 12_500_000, accuracy: 10_000)
+        // 기본 한도 300만원 ÷ 체크카드 30% = 1,000만원 더.
+        XCTAssertEqual(card.fullBenefitAt, 22_500_000, accuracy: 10_000)
+        XCTAssertGreaterThan(card.maxSaving, 0)
+    }
+
+    func testPensionFullBenefitAtNineMillion() throws {
+        let pension = try XCTUnwrap(plan(salary: 50_000_000).guides.first { $0.kind == .pension })
+        XCTAssertEqual(pension.startsAfter, 0)
+        XCTAssertEqual(pension.fullBenefitAt, 9_000_000)
+        XCTAssertEqual(pension.maxSaving, 1_485_000)
+    }
+
+    func testHometownFirstHundredThousandIsAlmostFree() throws {
+        let hometown = try XCTUnwrap(plan(salary: 50_000_000).guides.first { $0.kind == .hometown })
+        XCTAssertEqual(hometown.fullBenefitAt, 200_000)
+        XCTAssertEqual(hometown.curve.first { $0.spend >= 100_000 }.map { $0.saving } ?? 0, 99_999, accuracy: 10_000)
+    }
+
+    func testMedicalStartsAfterThreePercent() throws {
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        p.hometownDonation = 0
+        let medical = try XCTUnwrap(useCase.execute(profile: p, rules: .year2026).guides.first { $0.kind == .medical })
+        XCTAssertGreaterThanOrEqual(medical.startsAfter, 1_500_000)
+    }
+
+    func testRentIneligibleAboveSalaryLimit() throws {
+        let rent = try XCTUnwrap(plan(salary: 90_000_000).guides.first { $0.kind == .rent })
+        XCTAssertFalse(rent.isEligible)
+        XCTAssertNotNil(rent.ineligibleReason)
+    }
+
+    func testCombinedSavingNeverExceedsBaseTax() {
+        for salary in [20_000_000, 35_000_000, 50_000_000, 80_000_000, 150_000_000] {
+            let plan = plan(salary: salary)
+            XCTAssertLessThanOrEqual(plan.combinedSaving, plan.baseTax, "salary \(salary)")
+            XCTAssertGreaterThan(plan.combinedSaving, 0, "salary \(salary)")
+        }
+    }
+
+    func testCombinedPlanOnlyIncludesPlannableItems() {
+        let plan = plan(salary: 50_000_000)
+        let expected = plan.guides.filter { $0.isEligible && $0.isPlannable }.reduce(0) { $0 + $1.fullBenefitAt }
+        XCTAssertEqual(plan.combinedSpend, expected)
+        XCTAssertLessThan(plan.combinedSaving, plan.baseTax)
+        XCTAssertEqual(plan.combinedSavingsPortion, 9_000_000 + 3_000_000)
+    }
+
+    func testLowSalaryHasNoTaxToRecover() {
+        let plan = plan(salary: 12_000_000)
+        XCTAssertTrue(plan.guides.allSatisfy { !$0.isEligible })
+    }
+
+    func testCurrentProgressReflectsEnteredAmount() throws {
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        p.pensionSavings = 3_000_000
+        let pension = try XCTUnwrap(useCase.execute(profile: p, rules: .year2026).guides.first { $0.kind == .pension })
+        XCTAssertEqual(pension.currentSpend, 3_000_000)
+        XCTAssertEqual(pension.remainingSpend, 6_000_000)
+        XCTAssertEqual(pension.currentSaving, 495_000)
+    }
+
+    func testEligibleGuidesSortedByReturnRate() {
+        let guides = plan(salary: 50_000_000).guides.filter(\.isEligible)
+        XCTAssertEqual(guides.map(\.returnRate), guides.map(\.returnRate).sorted(by: >))
+        XCTAssertEqual(guides.first?.kind, .political)
+    }
+}
+
+private func XCTAssertEqual(_ a: Int, _ b: Int, accuracy: Int, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertLessThanOrEqual(abs(a - b), accuracy, "\(a) vs \(b) \(message)", file: file, line: line)
+}
