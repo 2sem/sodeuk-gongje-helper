@@ -10,43 +10,58 @@ struct MoneyField: View {
 
     @State private var text = ""
     @State private var showsHelp = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 4) {
-                Text(title)
-                if let help {
-                    Button {
-                        showsHelp = true
-                    } label: {
-                        Image(systemName: "questionmark.circle")
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(title) 설명")
-                    .sheet(isPresented: $showsHelp) {
-                        HelpSheet(title: title, message: help)
+            let isLarge = dynamicTypeSize.isAccessibilitySize
+            let layout = isLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(spacing: 4))
+            layout {
+                HStack(spacing: 4) {
+                    Text(isLarge ? "\(title) (원)" : title)
+                    if let help {
+                        Button {
+                            showsHelp = true
+                        } label: {
+                            Image(systemName: "questionmark.circle")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(title) 설명")
+                        .sheet(isPresented: $showsHelp) {
+                            HelpSheet(title: title, message: help)
+                        }
                     }
                 }
-                Spacer()
-                TextField("0", text: $text)
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
-                    .font(.body.monospacedDigit())
-                    .frame(minWidth: 100)
-                    .accessibilityLabel(title)
-                Text("원").foregroundStyle(.secondary)
+                if !isLarge { Spacer() }
+                HStack(spacing: 4) {
+                    TextField("0", text: $text)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
+                        .font(.body.monospacedDigit())
+                        .frame(minWidth: 100, maxWidth: isLarge ? .infinity : nil)
+                        .accessibilityLabel(title)
+                    if !isLarge {
+                        Text("원").foregroundStyle(.secondary)
+                    }
+                }
             }
-            if value >= 10_000 || !chips.isEmpty {
-                HStack {
+            if !chips.isEmpty || value >= 10_000 {
+                let chipLayout = isLarge
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    : AnyLayout(HStackLayout())
+                chipLayout {
                     ForEach(chips, id: \.self) { chip in
                         Button("+\(Money.short(chip).replacingOccurrences(of: "원", with: ""))") {
                             value += chip
                         }
+                        .lineLimit(1)
                         .buttonStyle(.bordered)
                         .controlSize(.mini)
                     }
-                    Spacer()
+                    if !isLarge { Spacer() }
                     if value >= 10_000 {
                         Text(Money.short(value))
                             .font(.caption)
