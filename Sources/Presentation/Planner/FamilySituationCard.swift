@@ -199,6 +199,7 @@ private struct DependentRow: View {
     @Binding var dependent: DependentInfo
     let benefit: FamilyBenefit?
     let onDelete: () -> Void
+    @State private var showsCompare = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -210,7 +211,22 @@ private struct DependentRow: View {
                     .accessibilityValue("만 \(dependent.age)세")
                 DeleteButton(action: onDelete)
             }
-            Toggle("장애인 (중증환자 포함)", isOn: $dependent.isDisabled).toggleStyle(.button).font(.caption)
+            HStack(spacing: 12) {
+                Toggle("장애인 (중증환자 포함)", isOn: $dependent.isDisabled).toggleStyle(.button)
+                if dependent.relation == .parent, benefit?.ineligibleReason == nil {
+                    Button {
+                        showsCompare = true
+                    } label: {
+                        Label("누가 받을까?", systemImage: "person.2.fill")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
+            }
+            .font(.caption)
+        }
+        .sheet(isPresented: $showsCompare) {
+            ClaimCompareSheet(dependentID: dependent.id)
         }
     }
 
