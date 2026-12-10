@@ -24,6 +24,15 @@ public struct EstimateSpendingPlanUseCase: Sendable {
         for g in planned { apply(g.kind, amount: g.fullBenefitAt, to: &combined, rules: rules) }
         let combinedSaving = baseTax - calculator.calculate(combined).totalTax
 
+        var filled = base
+        var filledSpend = 0
+        for g in planned {
+            let amount = min(g.currentSpend, g.fullBenefitAt)
+            filledSpend += amount
+            apply(g.kind, amount: amount, to: &filled, rules: rules)
+        }
+        let filledSaving = min(combinedSaving, max(0, baseTax - calculator.calculate(filled).totalTax))
+
         return SpendingPlan(
             salary: profile.salary,
             baseTax: baseTax,
@@ -35,7 +44,9 @@ public struct EstimateSpendingPlanUseCase: Sendable {
             combinedSaving: combinedSaving,
             familyBenefits: familyBenefits(base: base, baseTax: baseTax, calculator: calculator),
             combinedSavingsPortion: planned.filter { $0.moneyType == .savings }.reduce(0) { $0 + $1.fullBenefitAt },
-            combinedLivingPortion: planned.filter { $0.moneyType == .living }.reduce(0) { $0 + $1.fullBenefitAt }
+            combinedLivingPortion: planned.filter { $0.moneyType == .living }.reduce(0) { $0 + $1.fullBenefitAt },
+            combinedCurrentSpend: filledSpend,
+            combinedCurrentSaving: filledSaving
         )
     }
 

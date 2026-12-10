@@ -149,4 +149,21 @@ final class FamilyBenefitTests: XCTestCase {
         let guide = try XCTUnwrap(useCase.execute(profile: p, rules: .year2026).guides.first { $0.kind == .subscription })
         XCTAssertFalse(guide.isEligible)
     }
+
+    func testFilledAndRemainingBenefit() {
+        var base = TaxProfile()
+        base.salary = 50_000_000
+        let empty = useCase.execute(profile: base, rules: .year2026)
+        XCTAssertEqual(empty.combinedCurrentSaving, 0)
+        XCTAssertEqual(empty.combinedRemainingSaving, empty.combinedSaving)
+
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        useCase.apply(.pension, amount: 9_000_000, to: &p, rules: .year2026)
+        let filled = useCase.execute(profile: p, rules: .year2026)
+        XCTAssertEqual(filled.combinedCurrentSpend, 9_000_000)
+        XCTAssertEqual(filled.combinedCurrentSaving, 1_485_000)
+        XCTAssertEqual(filled.combinedSaving, empty.combinedSaving)
+        XCTAssertEqual(filled.combinedRemainingSaving, empty.combinedSaving - 1_485_000)
+    }
 }

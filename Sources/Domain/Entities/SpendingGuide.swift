@@ -83,6 +83,12 @@ public struct SpendingPlan: Equatable, Sendable {
     /// combinedSpend 중 저축으로 남는 돈과 생활비로 쓰는 돈.
     public var combinedSavingsPortion: Int
     public var combinedLivingPortion: Int
+    /// 고를 수 있는 항목에 지금까지 입력한 금액(최대치까지)과 그걸로 이미 줄어든 세금.
+    public var combinedCurrentSpend: Int = 0
+    public var combinedCurrentSaving: Int = 0
+
+    public var combinedRemainingSaving: Int { max(0, combinedSaving - combinedCurrentSaving) }
+    public var combinedRemainingSpend: Int { max(0, combinedSpend - combinedCurrentSpend) }
 }
 
 /// How much one family member lowers the tax (기본공제 + 추가공제 + 자녀세액공제).

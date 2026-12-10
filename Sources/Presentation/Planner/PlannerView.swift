@@ -106,9 +106,25 @@ struct PlannerView: View {
                         .font(.caption)
                         .foregroundStyle(Theme.payment)
                 }
-                ProgressView(value: Double(plan.combinedSaving), total: Double(max(plan.baseTax, 1)))
-                    .tint(Theme.saving)
-                    .accessibilityLabel("내 세금 중 \(Money.percent(Double(plan.combinedSaving) / Double(max(plan.baseTax, 1)))) 절세 가능")
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("이미 채움 \(Money.won(plan.combinedCurrentSaving))")
+                            .foregroundStyle(Theme.saving)
+                        Spacer()
+                        Text("남은 혜택 \(Money.won(plan.combinedRemainingSaving))")
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    ProgressView(value: Double(plan.combinedCurrentSaving), total: Double(max(plan.combinedSaving, 1)))
+                        .tint(Theme.saving)
+                    Text(plan.combinedRemainingSaving == 0
+                         ? "고를 수 있는 혜택을 모두 채웠어요 🎉"
+                         : "\(Money.won(plan.combinedRemainingSpend)) 더 쓰면 \(Money.won(plan.combinedRemainingSaving)) 더 돌려받아요")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
