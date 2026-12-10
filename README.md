@@ -6,7 +6,7 @@
   <img src="docs/demo.gif" width="300" alt="소득공제도우미 데모">
 </p>
 
-▶️ **한국어 내레이션 데모 영상 (edge-tts)**: [docs/demo.mp4](https://github.com/2sem/sodeuk-gongje-helper/raw/main/docs/demo.mp4)
+▶️ **한국어 내레이션 데모 영상 (edge-tts)**: [브라우저에서 재생](https://cdn.jsdelivr.net/gh/2sem/sodeuk-gongje-helper@main/docs/demo.mp4) · [파일 보기](docs/demo.mp4)
 
 | 얼마 쓸까 (메인) | 가족·상황 (고급) | 누가 공제받을까? |
 |---|---|---|
