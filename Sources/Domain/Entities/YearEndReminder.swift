@@ -14,21 +14,17 @@ public enum YearEndReminderPlanner {
     /// December days that get a reminder at 10:00.
     public static let days = [1, 20, 29]
     /// Items that must be paid by Dec 31 and can be topped up on short notice.
-    static let kinds: [SpendingGuide.Kind] = [.pension, .hometown, .political, .card, .cardExtra, .subscription]
+    static let kinds: [SpendingGuide.Kind] = [.pension, .hometown, .political, .card, .subscription]
 
     public static func reminders(plan: SpendingPlan, taxYear: Int, now: Date, calendar: Calendar = .current) -> [YearEndReminder] {
-        let combined = plan.combinedRemainingSaving
-        guard combined >= 10_000 else { return [] }
-        // 전통시장·대중교통 is priced as if the base card deduction were already full.
-        let cardFull = !plan.guides.contains { $0.kind == .card && $0.isEligible && $0.remainingSpend > 0 }
         let open = plan.guides
             .filter { kinds.contains($0.kind) && $0.isEligible && $0.remainingSpend > 0 && $0.remainingSaving >= 10_000 }
-            .filter { $0.kind != .cardExtra || cardFull }
             .sorted { $0.remainingSaving > $1.remainingSaving }
         guard let top = open.first else { return [] }
-        let total = min(open.reduce(0) { $0 + $1.remainingSaving }, combined)
-        var body = "\(name(top.kind))에 \(Money.short(top.remainingSpend)) 더 \(verb(top.kind)) \(Money.short(min(top.remainingSaving, combined))) 돌려받아요."
-        if open.count > 1 {
+        var body = "\(name(top.kind))에 \(Money.short(top.remainingSpend)) 더 \(verb(top.kind)) \(Money.short(top.remainingSaving)) 돌려받아요."
+        // Items share one tax bill, so the total is the combined forecast, not the sum.
+        let total = min(open.reduce(0) { $0 + $1.remainingSaving }, plan.combinedRemainingSaving)
+        if open.count > 1, total > top.remainingSaving {
             body += " 남은 혜택은 모두 \(Money.short(total))이에요."
         }
         return days.compactMap { day in
@@ -50,7 +46,6 @@ public enum YearEndReminderPlanner {
         case .hometown: "고향사랑기부"
         case .political: "정치후원금"
         case .card: "체크카드"
-        case .cardExtra: "전통시장·대중교통"
         case .subscription: "주택청약"
         default: "공제 항목"
         }
