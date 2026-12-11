@@ -4,4 +4,11 @@
 SUPABASE_URL = https:/$()/dbfkqtrbjaahmktzyldh.supabase.co
 SUPABASE_ANON_KEY = sb_publishable_o4NG0zR-B8mfQdvjbSSo4Q_9xsa6vxw
 
+// AdMob (2sem/GADManager). Debug builds always request Google test ads.
+// Until the real IDs are set these are Google's sample IDs, which only serve test ads.
+GAD_APP_ID = ca-app-pub-3940256099942544~1458002511
+GAD_NATIVE_UNIT = ca-app-pub-3940256099942544/3986624511
+GAD_REWARDED_UNIT = ca-app-pub-3940256099942544/1712485313
+GAD_OPENING_UNIT = ca-app-pub-3940256099942544/5575463023
+
 #include? "Secrets.xcconfig"

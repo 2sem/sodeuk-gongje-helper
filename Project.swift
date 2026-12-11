@@ -68,6 +68,14 @@ let project = Project(
                 "ITSAppUsesNonExemptEncryption": false,
                 "SUPABASE_URL": "$(SUPABASE_URL)",
                 "SUPABASE_ANON_KEY": "$(SUPABASE_ANON_KEY)",
+                "GADApplicationIdentifier": "$(GAD_APP_ID)",
+                "GADUnitIdentifiers": [
+                    "native": "$(GAD_NATIVE_UNIT)",
+                    "rewarded": "$(GAD_REWARDED_UNIT)",
+                    "opening": "$(GAD_OPENING_UNIT)",
+                ],
+                "NSUserTrackingUsageDescription": "맞춤 광고를 보여드리는 데만 사용해요. 허용하지 않아도 앱의 모든 기능을 쓸 수 있어요.",
+                "SKAdNetworkItems": [["SKAdNetworkIdentifier": "cstr6suwn9.skadnetwork"]],
             ]),
             sources: ["Sources/App/**"],
             resources: ["Resources/App/**"],
@@ -75,7 +83,9 @@ let project = Project(
                 .target(name: "Presentation"),
                 .target(name: "Data"),
                 .target(name: "Domain"),
-            ]
+                .target(name: "Ads"),
+            ],
+            settings: .settings(base: baseSettings.merging(["OTHER_LDFLAGS": "$(inherited) -ObjC"]) { $1 })
         ),
         framework("Domain"),
         framework(
@@ -86,6 +96,13 @@ let project = Project(
             ]
         ),
         framework("Presentation", dependencies: [.target(name: "Domain")]),
+        framework(
+            "Ads",
+            dependencies: [
+                .target(name: "Presentation"),
+                .external(name: "GADManager"),
+            ]
+        ),
         unitTests("DomainTests", testing: "Domain"),
         unitTests("DataTests", testing: "Data"),
     ],

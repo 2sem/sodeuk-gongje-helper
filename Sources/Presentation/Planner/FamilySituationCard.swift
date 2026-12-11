@@ -4,6 +4,7 @@ import SwiftUI
 /// Advanced options on the planner: family members and living situation, each priced live.
 struct FamilySituationCard: View {
     @Environment(AppViewModel.self) private var model
+    @Environment(\.ads) private var ads
     @AppStorage("planner.familyExpanded") private var isExpanded = false
     @State private var showsCoupleSplit = false
 
@@ -68,10 +69,13 @@ struct FamilySituationCard: View {
                         }
                         if model.profile.isMarried && !model.profile.hasSpouseDeduction {
                             Button {
-                                showsCoupleSplit = true
+                                RewardUnlock.open(with: ads) { showsCoupleSplit = true }
                             } label: {
-                                Label("맞벌이 공제 나누기", systemImage: "arrow.left.arrow.right")
-                                    .font(.subheadline.weight(.semibold))
+                                HStack(spacing: 6) {
+                                    Label("맞벌이 공제 나누기", systemImage: "arrow.left.arrow.right")
+                                        .font(.subheadline.weight(.semibold))
+                                    AdBadge()
+                                }
                             }
                             .accessibilityHint("카드·의료비·자녀 공제를 부부 중 누가 받으면 좋은지 알려줘요")
                         }
@@ -229,6 +233,7 @@ private struct DependentRow: View {
     @Binding var dependent: DependentInfo
     let benefit: FamilyBenefit?
     let onDelete: () -> Void
+    @Environment(\.ads) private var ads
     @State private var showsCompare = false
 
     var body: some View {
@@ -245,9 +250,12 @@ private struct DependentRow: View {
                 Toggle("장애인 (중증환자 포함)", isOn: $dependent.isDisabled).toggleStyle(.button)
                 if dependent.relation == .parent, benefit?.ineligibleReason == nil {
                     Button {
-                        showsCompare = true
+                        RewardUnlock.open(with: ads) { showsCompare = true }
                     } label: {
-                        Label("누가 받을까?", systemImage: "person.2.fill")
+                        HStack(spacing: 4) {
+                            Label("누가 받을까?", systemImage: "person.2.fill")
+                            AdBadge()
+                        }
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.mini)
