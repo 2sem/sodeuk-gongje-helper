@@ -6,7 +6,7 @@
 - 부제: 연봉만 넣으면 보이는 연말정산 지출 가이드
 - 카테고리: 금융
 - 연령 등급: 4+
-- 개인정보 처리방침 URL: https://<firebase-project>.web.app/privacy (Firebase Hosting 배포 후 확정, 원문 `hosting/privacy.html`)
+- 개인정보 처리방침 URL: https://sodeuk-gongje-helper.web.app/privacy (원문 `hosting/privacy.html`, `firebase deploy --only hosting`으로 배포)
 - 앱 개인정보 (App Privacy): 데이터 수집 안 함
 
 ## 설명
