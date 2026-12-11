@@ -43,6 +43,7 @@ struct FamilySituationCard: View {
                             get: { model.profile.isMarried },
                             set: {
                                 model.profile.isMarried = $0
+                                if $0 { model.profile.isSingleParent = false }
                                 if !$0 {
                                     model.profile.hasSpouseDeduction = false
                                     model.profile.isSpouseDisabled = false
@@ -57,7 +58,7 @@ struct FamilySituationCard: View {
                         }
                         Toggle(isOn: Binding(
                             get: { model.profile.hasSpouseDeduction },
-                            set: { model.profile.hasSpouseDeduction = $0; if $0 { model.profile.isMarried = true } else { model.profile.isSpouseDisabled = false } }
+                            set: { model.profile.hasSpouseDeduction = $0; if $0 { model.profile.isMarried = true; model.profile.isSingleParent = false } else { model.profile.isSpouseDisabled = false } }
                         )) {
                             MemberLabel(title: "소득 없는 배우자", detail: "연 소득 100만원 이하 (근로소득만 있으면 총급여 500만원 이하)", benefit: benefit(.spouse))
                         }
