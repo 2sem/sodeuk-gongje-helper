@@ -36,7 +36,7 @@ struct CoupleSplitSheet: View {
                           let result = CoupleSplitUseCase().execute(profile: profile, spouseSalary: salary, rules: model.rules) {
                     Section {
                         if profile.card.total > 0 {
-                            row("카드 사용", detail: "나 \(Money.short(result.myCard)) · 배우자 \(Money.short(result.spouseCard))")
+                            row("앞으로 쓸 카드", detail: "나 \(Money.short(result.myCard)) · 배우자 \(Money.short(result.spouseCard))")
                         }
                         if medical > 0 {
                             row("가족 의료비 \(Money.short(medical))", detail: side(result.medical))
@@ -60,9 +60,14 @@ struct CoupleSplitSheet: View {
                         Text("부부 세금 합계 \(Money.won(result.bestTax)) (지방소득세 포함)")
                             .font(.footnote)
                             .monospacedDigit()
-                        Text("카드는 카드 명의자만 공제받아요. 자녀 의료비는 자녀를 공제받는 사람만 받을 수 있어서 함께 옮겨요. 본인·65세 이상·장애인 의료비는 그대로 내 쪽에 둬요.")
+                        Text("카드는 카드 명의자만 공제받아요. 이미 결제한 금액은 옮길 수 없으니, 카드 나누기는 남은 기간과 내년에 어느 카드로 쓸지 정하는 참고로 보세요. 자녀 의료비는 자녀를 공제받는 사람만 받을 수 있어서 함께 옮겨요. 본인·65세 이상·장애인 의료비는 그대로 내 쪽에 둬요.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                        if !profile.children.isEmpty && !CoupleSplitUseCase().canMoveChildren(profile, rules: model.rules) {
+                            Text("6세 이하·장애인 자녀 의료비가 본인 의료비와 한 칸에 있어서, 자녀 공제는 옮기지 않고 계산했어요.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
