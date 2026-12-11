@@ -58,6 +58,11 @@ public final class GoogleAdService: NSObject, AdProviding, GADManagerDelegate, N
         manager.show(unit: .opening, isTesting: isTesting, viewController: Self.topViewController)
     }
 
+    /// Retries native ads whose last load failed (e.g. offline at launch).
+    public func reloadFailedNativeAds() {
+        requestedPlacements.filter { nativeAds[$0] == nil }.forEach(loadNativeAd)
+    }
+
     public func showRewarded() async -> Bool {
         guard let manager else { return true }
         rewardedPresented = false
@@ -105,6 +110,10 @@ public final class GoogleAdService: NSObject, AdProviding, GADManagerDelegate, N
 
     nonisolated public func adLoader(_ adLoader: AdLoader, didFailToReceiveAdWithError error: Error) {
         print("Native ad failed: \(error.localizedDescription)")
+        MainActor.assumeIsolated {
+            guard let placement = nativeLoaders.first(where: { $0.value === adLoader })?.key else { return }
+            nativeLoaders[placement] = nil
+        }
     }
 
     // MARK: GADManagerDelegate

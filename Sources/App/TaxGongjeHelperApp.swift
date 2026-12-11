@@ -29,6 +29,7 @@ struct TaxGongjeHelperApp: App {
             case .active where wasInBackground:
                 wasInBackground = false
                 ads.showOpeningIfAvailable()
+                ads.reloadFailedNativeAds()
             default:
                 break
             }
