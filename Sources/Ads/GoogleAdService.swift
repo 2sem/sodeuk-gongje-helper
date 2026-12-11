@@ -52,7 +52,10 @@ public final class GoogleAdService: NSObject, AdProviding, GADManagerDelegate, N
     }
 
     public func showOpeningIfAvailable() {
-        manager?.show(unit: .opening, isTesting: isTesting, viewController: Self.topViewController)
+        guard let manager else { return }
+        // Loads a new ad if the last load failed (no-op while one is cached); GADManager only reloads existing ads.
+        manager.prepare(openingUnit: .opening, isTesting: isTesting, interval: Self.openingInterval)
+        manager.show(unit: .opening, isTesting: isTesting, viewController: Self.topViewController)
     }
 
     public func showRewarded() async -> Bool {
