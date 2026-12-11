@@ -4,6 +4,7 @@ import SwiftUI
 /// Main screen: type an annual salary, see how much to spend in each category and what comes back.
 struct PlannerView: View {
     @Environment(AppViewModel.self) private var model
+    @Environment(\.ads) private var ads
     @State private var path: [SpendingGuide.Kind] = []
     @FocusState private var salaryFocused: Bool
 
@@ -160,9 +161,12 @@ struct PlannerView: View {
                 Text("돌려받는 비율이 높은 순")
                     .font(.headline)
                     .padding(.leading, 4)
-                ForEach(eligible) { guide in
+                ForEach(Array(eligible.enumerated()), id: \.element.id) { index, guide in
                     NavigationLink(value: guide.kind) { GuideCard(guide: guide) }
                         .buttonStyle(.plain)
+                    if index == min(1, eligible.count - 1) {
+                        ads.nativeAdView(placement: "planner")
+                    }
                 }
             }
             if !others.isEmpty {

@@ -108,6 +108,7 @@ public struct RootView: View {
 
 struct HomeView: View {
     @Environment(AppViewModel.self) private var model
+    @Environment(\.ads) private var ads
     @State private var path: [Route] = []
 
     var body: some View {
@@ -120,6 +121,7 @@ struct HomeView: View {
                     if !model.tips.isEmpty {
                         TipsTeaser(path: $path)
                     }
+                    ads.nativeAdView(placement: "refund")
                     sections
                     footer
                 }

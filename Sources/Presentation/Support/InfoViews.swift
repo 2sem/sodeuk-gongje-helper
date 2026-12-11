@@ -147,7 +147,7 @@ struct AboutView: View {
             }
             .font(.subheadline)
             Section("개인정보") {
-                Text("입력한 급여·가족 정보는 이 기기에만 저장되고 서버로 전송되지 않아요. 서버에서는 공개된 세법 규칙만 내려받아요.")
+                Text("입력한 급여·가족 정보는 이 기기에만 저장되고 서버로 전송되지 않아요. 서버에서는 공개된 세법 규칙만 내려받아요. 광고는 Google AdMob이 보여주며, 입력한 정보는 광고에 쓰이지 않아요.")
                     .font(.footnote)
                 Button("입력한 정보 모두 지우기", role: .destructive) { confirmsReset = true }
             }
