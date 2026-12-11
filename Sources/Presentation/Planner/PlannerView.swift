@@ -22,6 +22,9 @@ struct PlannerView: View {
                         FamilySituationCard()
                         summaryCard
                         guideList
+                        if model.canScheduleReminders {
+                            ReminderCard()
+                        }
                         Text("총급여·가족 정보로 계산한 추정치예요(지방소득세 포함). 다른 공제가 많으면 실제 혜택은 줄 수 있어요.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)

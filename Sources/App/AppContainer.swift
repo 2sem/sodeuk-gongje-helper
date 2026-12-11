@@ -26,6 +26,7 @@ enum AppContainer {
             taxYear: taxYear,
             profileUseCases: ProfileUseCases(repository: profileRepository),
             rulesUseCases: TaxRulesUseCases(repository: rulesRepository),
+            reminderScheduler: LocalNotificationReminderScheduler(),
             now: clock
         )
     }

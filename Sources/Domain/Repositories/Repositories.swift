@@ -8,6 +8,13 @@ public protocol TaxProfileRepository: Sendable {
     func reset()
 }
 
+public protocol ReminderScheduler: Sendable {
+    /// Asks for notification permission if needed; `true` when notifications can be shown.
+    func requestAuthorization() async -> Bool
+    /// Replaces every pending year-end reminder with these (an empty list cancels them).
+    func replace(with reminders: [YearEndReminder]) async
+}
+
 public enum TaxRulesSource: Equatable, Sendable {
     case bundled
     case downloaded
