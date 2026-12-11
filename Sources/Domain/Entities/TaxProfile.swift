@@ -50,6 +50,8 @@ public struct TaxProfile: Codable, Equatable, Sendable {
     public var generalDonation = 0
 
     public var marriedThisYear = false
+    /// 맞벌이 배우자의 총급여 (맞벌이 공제 나누기용)
+    public var spouseSalary: Int?
 
     public init() {}
 
@@ -67,6 +69,7 @@ public struct TaxProfile: Codable, Equatable, Sendable {
         next.isMarried = isMarried || marriedThisYear
         next.hasSpouseDeduction = hasSpouseDeduction
         next.isSpouseDisabled = isSpouseDisabled
+        next.spouseSalary = spouseSalary
         next.children = children.map { var c = $0; c.educationExpense = 0; return c }
         next.dependents = dependents.map { var d = $0; d.age += 1; return d }
         next.isRenting = isRenting

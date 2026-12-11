@@ -5,6 +5,7 @@ import SwiftUI
 struct FamilySituationCard: View {
     @Environment(AppViewModel.self) private var model
     @AppStorage("planner.familyExpanded") private var isExpanded = false
+    @State private var showsCoupleSplit = false
 
     var body: some View {
         @Bindable var model = model
@@ -64,6 +65,15 @@ struct FamilySituationCard: View {
                         }
                         if model.profile.hasSpouseDeduction {
                             Toggle("배우자 장애인", isOn: $model.profile.isSpouseDisabled).font(.subheadline)
+                        }
+                        if model.profile.isMarried && !model.profile.hasSpouseDeduction {
+                            Button {
+                                showsCoupleSplit = true
+                            } label: {
+                                Label("맞벌이 공제 나누기", systemImage: "arrow.left.arrow.right")
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                            .accessibilityHint("카드·의료비·자녀 공제를 부부 중 누가 받으면 좋은지 알려줘요")
                         }
                     }
 
@@ -128,6 +138,9 @@ struct FamilySituationCard: View {
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.cardBackground))
+        .sheet(isPresented: $showsCoupleSplit) {
+            CoupleSplitSheet()
+        }
     }
 
     private var collapsedSummary: String {
