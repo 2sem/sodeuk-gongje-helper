@@ -111,7 +111,9 @@ public final class AppViewModel {
 
     public var monthlyCardPlan: MonthlyCardPlan? {
         guard !isSettlementPeriod, let guide = plan.guides.first(where: { $0.kind == .card }) else { return nil }
-        return MonthlyCardPlan.make(guide: guide, card: profile.card, taxYear: taxYear, now: now())
+        return MonthlyCardPlan.make(
+            guide: guide, card: profile.card, salary: profile.salary, rates: rules.card, taxYear: taxYear, now: now()
+        )
     }
 
     public var reminders: [YearEndReminder] {
