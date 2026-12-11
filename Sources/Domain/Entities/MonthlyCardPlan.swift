@@ -20,8 +20,12 @@ public struct MonthlyCardPlan: Equatable, Sendable {
     public var isComplete: Bool { creditLeft + debitLeft == 0 }
 
     /// `nil` once the 귀속연도 is over or when the card deduction doesn't apply.
+    /// `card` is what's already spent. Below the threshold (`guide.startsAfter`) no card earns anything,
+    /// so that part goes on 신용카드. Credit spent past the threshold earns half the 체크카드 rate,
+    /// and 대중교통·전통시장 only help reach the threshold (they have their own extra limit).
     public static func make(
         guide: SpendingGuide,
+        card: CardSpending,
         taxYear: Int,
         now: Date,
         calendar: Calendar = .init(identifier: .gregorian)
@@ -30,8 +34,12 @@ public struct MonthlyCardPlan: Equatable, Sendable {
         let comps = calendar.dateComponents([.year, .month], from: now)
         guard let year = comps.year, let month = comps.month, year <= taxYear else { return nil }
 
-        let creditLeft = max(0, guide.startsAfter - guide.currentSpend)
-        let debitLeft = max(0, guide.fullBenefitAt - max(guide.currentSpend, guide.startsAfter))
+        let threshold = guide.startsAfter
+        let debitLike = max(0, card.debit) + max(0, card.culture)
+        let spent = max(0, card.credit) + debitLike + max(0, card.market) + max(0, card.transit)
+        let creditLeft = max(0, threshold - spent)
+        let debitDone = max(0, debitLike - max(0, threshold - card.credit)) + max(0, card.credit - threshold) / 2
+        let debitLeft = max(0, guide.fullBenefitAt - threshold - debitDone)
         let first = year < taxYear ? 1 : month
 
         var credit = creditLeft
