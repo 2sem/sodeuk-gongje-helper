@@ -282,7 +282,8 @@ public struct YearEndTaxCalculator: Sendable {
     func educationCredit(_ p: TaxProfile) -> Int {
         let r = rules.education
         var base = max(0, p.selfEducation)
-        for child in eligibleChildren(p) {
+        // 교육비는 기본공제대상자의 나이 요건을 보지 않아요 (소득세법 §59조의4③): 대학생 자녀가 20세를 넘어도 공제돼요.
+        for child in p.children where rules.taxYear - child.birthYear >= 0 {
             switch child.schoolLevel {
             case .none: break
             case .preschool, .school: base += min(child.educationExpense, r.schoolCap)
