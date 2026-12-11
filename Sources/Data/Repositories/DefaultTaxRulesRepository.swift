@@ -18,6 +18,7 @@ public final class DefaultTaxRulesRepository: TaxRulesRepository, @unchecked Sen
     }
 
     private func cacheKey(_ year: Int) -> String { "taxRules.\(year)" }
+    private func lastCheckedKey(_ year: Int) -> String { "taxRules.\(year).lastChecked" }
 
     private func bundledRules(for taxYear: Int) -> TaxRules {
         if let exact = bundled[taxYear] { return exact }
@@ -38,17 +39,30 @@ public final class DefaultTaxRulesRepository: TaxRulesRepository, @unchecked Sen
 
     public func refreshRules(for taxYear: Int) async -> TaxRules? {
         guard let remote else { return nil }
+        let fetched: TaxRules?
         do {
-            guard let rules = try await remote.latestRules(for: taxYear),
-                  rules.taxYear == taxYear,
-                  rules.version > cachedRules(for: taxYear).version || bundled[taxYear] == nil
-            else { return nil }
-            if let data = try? JSONEncoder().encode(rules) {
-                defaults.set(data, forKey: cacheKey(taxYear))
-            }
-            return rules
+            fetched = try await remote.latestRules(for: taxYear)
         } catch {
             return nil
         }
+        defaults.set(Date(), forKey: lastCheckedKey(taxYear))
+        let current = cachedRules(for: taxYear)
+        guard let rules = fetched,
+              rules.taxYear == taxYear,
+              rules != current,
+              rules.version > current.version || bundled[taxYear] == nil
+        else { return nil }
+        if let data = try? JSONEncoder().encode(rules) {
+            defaults.set(data, forKey: cacheKey(taxYear))
+        }
+        return rules
+    }
+
+    public func source(of rules: TaxRules) -> TaxRulesSource {
+        bundled[rules.taxYear] == rules ? .bundled : .downloaded
+    }
+
+    public func lastChecked(for taxYear: Int) -> Date? {
+        defaults.object(forKey: lastCheckedKey(taxYear)) as? Date
     }
 }

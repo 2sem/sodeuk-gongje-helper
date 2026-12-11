@@ -29,6 +29,8 @@ public struct TaxRulesUseCases: Sendable {
 
     public func current(for taxYear: Int) -> TaxRules { repository.cachedRules(for: taxYear) }
     public func refresh(for taxYear: Int) async -> TaxRules? { await repository.refreshRules(for: taxYear) }
+    public func source(of rules: TaxRules) -> TaxRulesSource { repository.source(of: rules) }
+    public func lastChecked(for taxYear: Int) -> Date? { repository.lastChecked(for: taxYear) }
 }
 
 public enum TaxCalendar {

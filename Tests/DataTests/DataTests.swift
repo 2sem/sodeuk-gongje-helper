@@ -52,6 +52,19 @@ final class DataTests: XCTestCase {
         XCTAssertEqual(repo.cachedRules(for: 2026), .year2026)
     }
 
+    func testSourceAndLastChecked() async {
+        var newer = TaxRules.year2026
+        newer.version = 2
+        let repo = DefaultTaxRulesRepository(remote: StubRemote(rules: newer), defaults: defaults)
+        XCTAssertEqual(repo.source(of: repo.cachedRules(for: 2026)), .bundled)
+        XCTAssertNil(repo.lastChecked(for: 2026))
+        _ = await repo.refreshRules(for: 2026)
+        XCTAssertEqual(repo.source(of: repo.cachedRules(for: 2026)), .downloaded)
+        XCTAssertNotNil(repo.lastChecked(for: 2026))
+        let again = await repo.refreshRules(for: 2026)
+        XCTAssertNil(again, "같은 규칙을 다시 받으면 알리지 않아요")
+    }
+
     func testRulesJSONRoundTrip() throws {
         let data = try JSONEncoder().encode(TaxRules.year2026)
         XCTAssertEqual(try JSONDecoder().decode(TaxRules.self, from: data), .year2026)

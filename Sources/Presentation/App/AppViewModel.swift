@@ -10,6 +10,10 @@ public final class AppViewModel {
     public private(set) var result: TaxResult
     public private(set) var tips: [SavingTip] = []
     public private(set) var plan: SpendingPlan
+    public private(set) var rulesSource: TaxRulesSource
+    public private(set) var rulesLastChecked: Date?
+    /// "새 세법 규칙 적용" 안내. 화면에서 보여준 뒤 nil로 지워요.
+    public var rulesUpdateNotice: String?
     public var profile: TaxProfile {
         didSet {
             guard profile != oldValue else { return }
@@ -52,6 +56,8 @@ public final class AppViewModel {
         let rules = rulesUseCases.current(for: taxYear)
         let profile = profileUseCases.load()
         self.rules = rules
+        self.rulesSource = rulesUseCases.source(of: rules)
+        self.rulesLastChecked = rulesUseCases.lastChecked(for: taxYear)
         self.profile = profile
         self.result = calculateTax.execute(profile: profile, rules: rules)
         self.hasCompletedOnboarding = defaults.bool(forKey: Self.onboardingKey) || !profile.isEmpty
@@ -69,8 +75,12 @@ public final class AppViewModel {
     }
 
     public func refreshRules() async {
-        guard let newer = await rulesUseCases.refresh(for: taxYear) else { return }
+        let newer = await rulesUseCases.refresh(for: taxYear)
+        rulesLastChecked = rulesUseCases.lastChecked(for: taxYear)
+        guard let newer else { return }
         rules = newer
+        rulesSource = rulesUseCases.source(of: newer)
+        rulesUpdateNotice = "새 세법 규칙 v\(newer.version)을 적용했어요"
         recalculate()
     }
 

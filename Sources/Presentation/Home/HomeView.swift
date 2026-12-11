@@ -87,6 +87,22 @@ public struct RootView: View {
                 OnboardingView()
             }
             .task { await model.refreshRules() }
+            .overlay(alignment: .top) {
+                if let notice = model.rulesUpdateNotice {
+                    Label(notice, systemImage: "arrow.down.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(.thinMaterial, in: Capsule())
+                        .padding(.top, 8)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .task {
+                            try? await Task.sleep(for: .seconds(3))
+                            model.rulesUpdateNotice = nil
+                        }
+                }
+            }
+            .animation(.default, value: model.rulesUpdateNotice)
     }
 }
 
