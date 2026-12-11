@@ -7,6 +7,7 @@ struct MoneyField: View {
     @Binding var value: Int
     var help: String?
     var chips: [Int] = []
+    var focus: FocusState<Bool>.Binding?
 
     @State private var text = ""
     @State private var showsHelp = false
@@ -38,6 +39,7 @@ struct MoneyField: View {
                 if !isLarge { Spacer() }
                 HStack(spacing: 4) {
                     TextField("0", text: $text)
+                        .focused(optional: focus)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.trailing)
                         .font(.body.monospacedDigit())
@@ -93,6 +95,13 @@ struct MoneyField: View {
 
     static func format(_ value: Int) -> String {
         value == 0 ? "" : (formatter.string(from: NSNumber(value: value)) ?? "\(value)")
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func focused(optional binding: FocusState<Bool>.Binding?) -> some View {
+        if let binding { focused(binding) } else { self }
     }
 }
 
