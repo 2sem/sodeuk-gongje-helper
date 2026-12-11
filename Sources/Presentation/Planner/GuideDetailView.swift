@@ -131,6 +131,41 @@ struct GuideDetailView: View {
                 .disabled(amount == guide.currentSpend)
             }
 
+            if kind == .card, let monthly = model.monthlyCardPlan {
+                Section {
+                    if monthly.isComplete {
+                        Label("카드 공제를 이미 다 채웠어요. 남은 기간엔 편한 수단으로 쓰세요.", systemImage: "checkmark.seal.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.saving)
+                    } else {
+                        ForEach(monthly.months) { month in
+                            HStack(alignment: .firstTextBaseline) {
+                                Text("\(month.month)월")
+                                    .bold()
+                                    .frame(width: 44, alignment: .leading)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    if month.credit > 0 {
+                                        Label("신용카드 \(Money.short(month.credit))", systemImage: "creditcard")
+                                    }
+                                    if month.debit > 0 {
+                                        Label("체크카드·현금영수증 \(Money.short(month.debit))", systemImage: "banknote")
+                                    }
+                                }
+                                Spacer()
+                                Text(Money.short(month.total))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .font(.subheadline)
+                            .monospacedDigit()
+                        }
+                    }
+                } header: {
+                    Text("월별 카드 계획")
+                } footer: {
+                    Text("문턱 \(Money.short(guide.startsAfter))까지는 어떤 카드든 공제가 없으니 혜택 많은 신용카드로, 넘은 뒤에는 공제율 30%인 체크카드·현금영수증으로 쓰세요. 전통시장·대중교통은 40%예요. 쓴 금액을 저장하면 계획이 다시 계산돼요.")
+                }
+            }
+
             Section("이렇게 하세요") {
                 Text(kind.howTo)
                     .font(.subheadline)
