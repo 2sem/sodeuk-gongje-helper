@@ -15,7 +15,9 @@
 
 - 신용카드·체크카드: 공제가 시작되는 금액과 최대 혜택까지 남은 금액
 - 연금저축·IRP, 의료비, 기부금, 월세: 항목별로 더 쓰면 돌려받는 금액
+- 월별 카드 계획: 남은 달마다 신용카드·체크카드를 얼마씩 쓰면 되는지
 - 부양가족: 부모님 공제를 누가 받으면 더 유리한지 비교
+- 맞벌이 부부: 카드·의료비·자녀 공제를 누가 받으면 세금이 가장 적은지 추천
 - 1~2월 연말정산 기간: 예상 환급액과 제출 체크리스트
 
 입력한 정보는 기기에만 저장되고 서버로 보내지 않아요.
@@ -26,6 +28,23 @@
 
 연말정산,소득공제,세액공제,환급,13월의월급,카드공제,연금저축,IRP,월세공제,절세
 
+## 버전
+
+- 버전 1.0.0 (`MARKETING_VERSION`), 빌드 1 (`CURRENT_PROJECT_VERSION`), `Project.swift`에서 관리
+- 서명·업로드와 빌드 번호 올리기는 GitHub CD에서 처리 예정
+
+## 앱 아이콘
+
+`Resources/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png` (1024×1024, 알파 없음). `swift scripts/make-app-icon.swift <경로>`로 다시 만들 수 있어요.
+
 ## 스크린샷
 
-`docs/planner.png`, `docs/family.png`, `docs/claim-compare.png` (6.9형 iPhone 크기로 다시 찍어야 해요)
+`docs/app-store-screenshots/iphone-6.9/` (1320×2868, iPhone 17 Pro Max 시뮬레이터, 알파 없음). 6.9형만 올리면 다른 iPhone 크기는 App Store가 자동으로 줄여서 써요.
+
+1. `1-main.png`: 연봉 입력 → 최대 환급 가능액과 항목별 가이드
+2. `2-card-guide.png`: 신용·체크카드 공제 시작점·그래프·월별 계획
+3. `3-couple-split.png`: 맞벌이 공제 나누기 추천
+4. `4-refund.png`: 예상 환급액과 공제 항목
+5. `5-onboarding.png`: 첫 화면
+
+예시 프로필: 연봉 5,500만원, 기혼(배우자 연봉 3,800만원), 2018년생 자녀 1명, 카드 1,440만원, 연금저축 300만원.
