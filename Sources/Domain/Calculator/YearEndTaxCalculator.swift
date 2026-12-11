@@ -84,8 +84,8 @@ public struct YearEndTaxCalculator: Sendable {
             return LineItem(kind: item.kind, amount: used)
         }
 
-        let determined = floorToTen(remainingTax)
-        let local = floorToTen(Int((Double(determined) * rules.localTaxRate).rounded(.down)))
+        let determined = remainingTax
+        let local = Int((Double(determined) * rules.localTaxRate).rounded(.down))
 
         return TaxResult(
             taxYear: rules.taxYear,
@@ -304,9 +304,6 @@ public struct YearEndTaxCalculator: Sendable {
         return Int(Double(min(max(0, p.monthlyRentPaid), r.cap)) * rate)
     }
 
-    private func floorToTen(_ value: Int) -> Int {
-        max(0, value) / 10 * 10
-    }
 }
 
 public extension YearEndTaxCalculator {

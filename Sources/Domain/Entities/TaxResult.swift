@@ -63,10 +63,11 @@ public struct TaxResult: Equatable, Sendable {
     /// 지방소득세 포함 총 부담 세액
     public var totalTax: Int { determinedTax + localTax }
 
-    /// 양수: 환급, 음수: 추가 납부 (지방소득세 포함)
+    /// 양수: 환급, 음수: 추가 납부 (지방소득세 포함). 홈택스처럼 소득세·지방소득세 차액을 각각 10원 미만 버려요.
     public var refund: Int {
         let prepaidLocal = Int((Double(prepaidIncomeTax) * 0.1).rounded(.down))
-        return (prepaidIncomeTax + prepaidLocal) - totalTax
+        func truncateToTen(_ value: Int) -> Int { value / 10 * 10 }
+        return truncateToTen(prepaidIncomeTax - determinedTax) + truncateToTen(prepaidLocal - localTax)
     }
 
     public var effectiveRate: Double {
