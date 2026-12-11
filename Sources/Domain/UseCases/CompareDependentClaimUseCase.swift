@@ -39,7 +39,11 @@ public struct CompareDependentClaimUseCase: Sendable {
             }
         }
 
-        let myBase = planner.baseProfile(from: profile, calculator: calculator)
+        var myBase = planner.baseProfile(from: profile, calculator: calculator)
+        myBase.medicalGeneral = profile.medicalGeneral
+        myBase.medicalSelfAndSpecial = profile.medicalSelfAndSpecial
+        myBase.medicalPremature = profile.medicalPremature
+        myBase.medicalInfertility = profile.medicalInfertility
         var meWithout = myBase
         meWithout.dependents.removeAll { $0.id == dependentID }
         var meWithProfile = myBase
@@ -53,7 +57,10 @@ public struct CompareDependentClaimUseCase: Sendable {
         otherWithout.dependents = (0..<max(0, dependent.otherClaimantDependents ?? 0)).map { _ in
             DependentInfo(relation: .other, age: 40)
         }
-        otherWithout.card.credit = max(0, dependent.otherClaimantCard ?? 0)
+        let card = max(0, dependent.otherClaimantCard ?? 0)
+        let cardThreshold = Int(Double(otherWithout.salary) * rules.card.thresholdRate)
+        otherWithout.card.credit = min(card, cardThreshold)
+        otherWithout.card.debit = card - otherWithout.card.credit
         let pension = max(0, dependent.otherClaimantPension ?? 0)
         otherWithout.pensionSavings = min(pension, rules.pension.savingsCap)
         otherWithout.irp = pension - otherWithout.pensionSavings

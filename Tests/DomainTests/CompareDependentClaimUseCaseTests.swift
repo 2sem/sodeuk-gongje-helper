@@ -84,4 +84,19 @@ final class CompareDependentClaimUseCaseTests: XCTestCase {
         XCTAssertGreaterThan(with.mySaving, without.mySaving + 500_000)
         XCTAssertEqual(with.otherSaving, without.otherSaving + 330_000)
     }
+
+    func testParentMedicalCountsOnTopOfMyOwnMedical() throws {
+        func saving(parentMedical: Int) throws -> Int {
+            var p = TaxProfile()
+            p.salary = 50_000_000
+            p.medicalGeneral = 2_000_000
+            let parent = DependentInfo(relation: .parent, age: 70, otherClaimantSalary: 30_000_000, medicalExpense: parentMedical)
+            p.dependents = [parent]
+            let result = try XCTUnwrap(CompareDependentClaimUseCase().execute(
+                profile: p, dependentID: parent.id, otherSalary: 30_000_000, rules: .year2026
+            ))
+            return result.mySaving
+        }
+        XCTAssertEqual(try saving(parentMedical: 1_000_000), try saving(parentMedical: 0) + 165_000)
+    }
 }
