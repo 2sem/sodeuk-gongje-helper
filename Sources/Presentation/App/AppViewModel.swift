@@ -109,6 +109,13 @@ public final class AppViewModel {
     /// Whether the reminder toggle can be shown (a scheduler exists and Dec 31 hasn't passed).
     public var canScheduleReminders: Bool { reminderScheduler != nil && !isSettlementPeriod }
 
+    public var monthlyCardPlan: MonthlyCardPlan? {
+        guard !isSettlementPeriod, let guide = plan.guides.first(where: { $0.kind == .card }) else { return nil }
+        return MonthlyCardPlan.make(
+            guide: guide, card: profile.card, salary: profile.salary, rates: rules.card, taxYear: taxYear, now: now()
+        )
+    }
+
     public var reminders: [YearEndReminder] {
         YearEndReminderPlanner.reminders(plan: plan, taxLeft: result.totalTax, taxYear: taxYear, now: now())
     }
