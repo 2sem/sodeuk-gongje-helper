@@ -157,13 +157,33 @@ public struct DependentInfo: Codable, Equatable, Identifiable, Sendable {
     public var isDisabled: Bool
     /// 같이 공제받을 수 있는 다른 가족(형제자매·배우자)의 총급여. "누가 받을까?" 비교용.
     public var otherClaimantSalary: Int?
+    /// 상대방이 이미 공제받는 다른 부양가족 수, 카드 사용액, 연금저축·IRP (선택).
+    public var otherClaimantDependents: Int?
+    public var otherClaimantCard: Int?
+    public var otherClaimantPension: Int?
+    /// 이 가족의 의료비 (선택). 공제받는 사람 쪽에서만 공제돼요.
+    public var medicalExpense: Int?
 
-    public init(id: UUID = UUID(), relation: Relation, age: Int, isDisabled: Bool = false, otherClaimantSalary: Int? = nil) {
+    public init(
+        id: UUID = UUID(),
+        relation: Relation,
+        age: Int,
+        isDisabled: Bool = false,
+        otherClaimantSalary: Int? = nil,
+        otherClaimantDependents: Int? = nil,
+        otherClaimantCard: Int? = nil,
+        otherClaimantPension: Int? = nil,
+        medicalExpense: Int? = nil
+    ) {
         self.id = id
         self.relation = relation
         self.age = age
         self.isDisabled = isDisabled
         self.otherClaimantSalary = otherClaimantSalary
+        self.otherClaimantDependents = otherClaimantDependents
+        self.otherClaimantCard = otherClaimantCard
+        self.otherClaimantPension = otherClaimantPension
+        self.medicalExpense = medicalExpense
     }
 
     public enum Relation: String, Codable, CaseIterable, Sendable {
