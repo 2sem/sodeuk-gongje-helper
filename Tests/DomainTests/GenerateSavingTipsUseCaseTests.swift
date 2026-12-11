@@ -44,3 +44,45 @@ final class GenerateSavingTipsUseCaseTests: XCTestCase {
         XCTAssertEqual(TaxCalendar.targetTaxYear(now: feb, calendar: calendar), 2026)
     }
 }
+
+final class NewTaxYearTests: XCTestCase {
+    func testCarriedOverKeepsFamilyAndClearsSpending() {
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        p.marriedThisYear = true
+        p.hasSpouseDeduction = true
+        p.children = [ChildInfo(birthYear: 2015)]
+        p.children[0].educationExpense = 1_000_000
+        p.dependents = [DependentInfo(relation: .parent, age: 64)]
+        p.isRenting = true
+        p.card.credit = 10_000_000
+        p.pensionSavings = 6_000_000
+        p.monthlyRentPaid = 6_000_000
+        p.prepaidIncomeTax = 2_000_000
+
+        let next = p.carriedOver()
+        XCTAssertEqual(next.salary, 50_000_000)
+        XCTAssertTrue(next.isMarried)
+        XCTAssertFalse(next.marriedThisYear)
+        XCTAssertTrue(next.hasSpouseDeduction)
+        XCTAssertEqual(next.children.map(\.birthYear), [2015])
+        XCTAssertEqual(next.children[0].educationExpense, 0)
+        XCTAssertEqual(next.dependents[0].age, 65)
+        XCTAssertEqual(next.dependents[0].id, p.dependents[0].id)
+        XCTAssertTrue(next.isRenting)
+        XCTAssertEqual(next.card, CardSpending())
+        XCTAssertEqual(next.pensionSavings, 0)
+        XCTAssertEqual(next.monthlyRentPaid, 0)
+        XCTAssertEqual(next.prepaidIncomeTax, 0)
+    }
+
+    func testSettlementPeriodHasNoDaysLeft() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let january = calendar.date(from: DateComponents(year: 2027, month: 1, day: 20))!
+        XCTAssertEqual(TaxCalendar.targetTaxYear(now: january, calendar: calendar), 2026)
+        XCTAssertNil(TaxCalendar.daysLeft(in: 2026, now: january, calendar: calendar))
+        let march = calendar.date(from: DateComponents(year: 2027, month: 3, day: 2))!
+        XCTAssertEqual(TaxCalendar.targetTaxYear(now: march, calendar: calendar), 2027)
+    }
+}

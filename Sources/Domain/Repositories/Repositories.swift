@@ -2,6 +2,8 @@ import Foundation
 
 public protocol TaxProfileRepository: Sendable {
     func load() -> TaxProfile?
+    /// The previous 귀속연도's saved profile, used to start a new year.
+    func loadPreviousYear() -> TaxProfile?
     func save(_ profile: TaxProfile)
     func reset()
 }
@@ -9,6 +11,8 @@ public protocol TaxProfileRepository: Sendable {
 public enum TaxRulesSource: Equatable, Sendable {
     case bundled
     case downloaded
+    /// No rules for this year yet; using the bundled rules of an earlier year.
+    case bundledFallback(year: Int)
 }
 
 public protocol TaxRulesRepository: Sendable {

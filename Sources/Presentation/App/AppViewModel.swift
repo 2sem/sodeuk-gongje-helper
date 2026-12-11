@@ -67,6 +67,15 @@ public final class AppViewModel {
 
     public var daysLeft: Int? { TaxCalendar.daysLeft(in: taxYear, now: now()) }
 
+    /// 귀속연도가 끝나고 회사에 서류를 낼 때 (1~2월).
+    public var isSettlementPeriod: Bool { daysLeft == nil }
+
+    /// 올해 규칙이 아직 없어서 이전 연도 규칙으로 추정 중이면 그 연도.
+    public var rulesFallbackYear: Int? {
+        if case .bundledFallback(let year) = rulesSource { return year }
+        return nil
+    }
+
     public var calculator: YearEndTaxCalculator { YearEndTaxCalculator(rules: rules) }
 
     /// Sum of priced tips the user can still act on.

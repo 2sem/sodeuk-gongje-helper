@@ -23,7 +23,9 @@ public final class DefaultTaxRulesRepository: TaxRulesRepository, @unchecked Sen
     private func bundledRules(for taxYear: Int) -> TaxRules {
         if let exact = bundled[taxYear] { return exact }
         let fallbackYear = bundled.keys.filter { $0 <= taxYear }.max() ?? bundled.keys.max()!
-        return bundled[fallbackYear]!
+        var fallback = bundled[fallbackYear]!
+        fallback.taxYear = taxYear
+        return fallback
     }
 
     public func cachedRules(for taxYear: Int) -> TaxRules {
@@ -32,7 +34,7 @@ public final class DefaultTaxRulesRepository: TaxRulesRepository, @unchecked Sen
             let data = defaults.data(forKey: cacheKey(taxYear)),
             let cached = try? JSONDecoder().decode(TaxRules.self, from: data),
             cached.taxYear == taxYear,
-            cached.version > bundled.version || bundled.taxYear != taxYear
+            cached.version > bundled.version || self.bundled[taxYear] == nil
         else { return bundled }
         return cached
     }
@@ -59,7 +61,14 @@ public final class DefaultTaxRulesRepository: TaxRulesRepository, @unchecked Sen
     }
 
     public func source(of rules: TaxRules) -> TaxRulesSource {
-        bundled[rules.taxYear] == rules ? .bundled : .downloaded
+        if bundled[rules.taxYear] == rules { return .bundled }
+        let fallback = bundled.values.first { candidate in
+            var copy = candidate
+            copy.taxYear = rules.taxYear
+            return copy == rules
+        }
+        if let fallback { return .bundledFallback(year: fallback.taxYear) }
+        return .downloaded
     }
 
     public func lastChecked(for taxYear: Int) -> Date? {

@@ -65,6 +65,38 @@ final class DataTests: XCTestCase {
         XCTAssertNil(again, "같은 규칙을 다시 받으면 알리지 않아요")
     }
 
+    func testPreviousYearProfileIsAvailableToNextYear() {
+        var profile = TaxProfile()
+        profile.salary = 60_000_000
+        UserDefaultsTaxProfileRepository(defaults: defaults, taxYear: 2026).save(profile)
+        let next = UserDefaultsTaxProfileRepository(defaults: defaults, taxYear: 2027)
+        XCTAssertNil(next.load())
+        XCTAssertEqual(next.loadPreviousYear(), profile)
+    }
+
+    func testMissingYearFallsBackToBundledRulesWithFlag() {
+        let repo = DefaultTaxRulesRepository(remote: nil, defaults: defaults)
+        let rules = repo.cachedRules(for: 2027)
+        XCTAssertEqual(rules.taxYear, 2027)
+        XCTAssertEqual(rules.version, TaxRules.year2026.version)
+        XCTAssertEqual(repo.source(of: rules), .bundledFallback(year: 2026))
+        XCTAssertEqual(repo.source(of: repo.cachedRules(for: 2026)), .bundled)
+    }
+
+    func testRemoteRulesForNewYearReplaceFallback() async {
+        var rules2027 = TaxRules.year2026
+        rules2027.taxYear = 2027
+        rules2027.version = 1
+        rules2027.standardCredit = 140_000
+        let repo = DefaultTaxRulesRepository(remote: StubRemote(rules: rules2027), defaults: defaults)
+        let refreshed = await repo.refreshRules(for: 2027)
+        XCTAssertEqual(refreshed, rules2027)
+        XCTAssertEqual(repo.cachedRules(for: 2027), rules2027)
+        XCTAssertEqual(repo.source(of: rules2027), .downloaded)
+        let again = await repo.refreshRules(for: 2027)
+        XCTAssertNil(again)
+    }
+
     func testRulesJSONRoundTrip() throws {
         let data = try JSONEncoder().encode(TaxRules.year2026)
         XCTAssertEqual(try JSONDecoder().decode(TaxRules.self, from: data), .year2026)

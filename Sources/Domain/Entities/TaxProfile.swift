@@ -54,6 +54,25 @@ public struct TaxProfile: Codable, Equatable, Sendable {
     public init() {}
 
     public var isEmpty: Bool { salary == 0 }
+
+    /// Starting point for the next 귀속연도: keeps salary, family and housing, clears this year's spending.
+    public func carriedOver() -> TaxProfile {
+        var next = TaxProfile()
+        next.salary = salary
+        next.isWoman = isWoman
+        next.isHouseholdHead = isHouseholdHead
+        next.isHomeless = isHomeless
+        next.isSelfDisabled = isSelfDisabled
+        next.isSingleParent = isSingleParent
+        next.isMarried = isMarried || marriedThisYear
+        next.hasSpouseDeduction = hasSpouseDeduction
+        next.isSpouseDisabled = isSpouseDisabled
+        next.children = children.map { var c = $0; c.educationExpense = 0; return c }
+        next.dependents = dependents.map { var d = $0; d.age += 1; return d }
+        next.isRenting = isRenting
+        next.mortgageType = mortgageType
+        return next
+    }
 }
 
 public struct CardSpending: Codable, Equatable, Sendable {

@@ -15,7 +15,9 @@ public struct ProfileUseCases: Sendable {
         self.repository = repository
     }
 
-    public func load() -> TaxProfile { repository.load() ?? TaxProfile() }
+    public func load() -> TaxProfile {
+        repository.load() ?? repository.loadPreviousYear()?.carriedOver() ?? TaxProfile()
+    }
     public func save(_ profile: TaxProfile) { repository.save(profile) }
     public func reset() { repository.reset() }
 }

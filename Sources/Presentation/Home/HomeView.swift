@@ -114,6 +114,8 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 16) {
+                    RulesFallbackBanner()
+                        .padding(.top, 8)
                     HeroCard(path: $path)
                     if !model.tips.isEmpty {
                         TipsTeaser(path: $path)
@@ -128,7 +130,11 @@ struct HomeView: View {
             .navigationTitle("소득공제도우미")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    if let days = model.daysLeft {
+                    if model.isSettlementPeriod {
+                        Text("제출 기간")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(Theme.payment)
+                    } else if let days = model.daysLeft {
                         Text(days == 0 ? "오늘 마감" : "D-\(days)")
                             .font(.subheadline.bold())
                             .foregroundStyle(days <= 31 ? Theme.payment : .secondary)

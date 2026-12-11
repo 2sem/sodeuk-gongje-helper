@@ -7,7 +7,9 @@ import Presentation
 @MainActor
 enum AppContainer {
     static func makeAppViewModel() -> AppViewModel {
-        let taxYear = TaxCalendar.targetTaxYear()
+        let now = mockNow() ?? Date()
+        let clock: @Sendable () -> Date = { mockNow() ?? Date() }
+        let taxYear = TaxCalendar.targetTaxYear(now: now)
         let info = Bundle.main.infoDictionary
         let remote = SupabaseTaxRulesDataSource(
             url: info?["SUPABASE_URL"] as? String,
@@ -23,7 +25,22 @@ enum AppContainer {
         return AppViewModel(
             taxYear: taxYear,
             profileUseCases: ProfileUseCases(repository: profileRepository),
-            rulesUseCases: TaxRulesUseCases(repository: rulesRepository)
+            rulesUseCases: TaxRulesUseCases(repository: rulesRepository),
+            now: clock
         )
+    }
+
+    /// Debug only: launch with `-mockNow 2027-01-20` to see another time of year.
+    private nonisolated static func mockNow() -> Date? {
+        #if DEBUG
+        guard let raw = UserDefaults.standard.string(forKey: "mockNow") else { return nil }
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.date(from: raw)
+        #else
+        return nil
+        #endif
     }
 }

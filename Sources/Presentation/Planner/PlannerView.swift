@@ -11,6 +11,11 @@ struct PlannerView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 16) {
+                    if model.isSettlementPeriod {
+                        SettlementCard()
+                            .padding(.top, 8)
+                    }
+                    RulesFallbackBanner()
                     salaryCard
                     if model.plan.salary > 0 {
                         FamilySituationCard()
@@ -33,7 +38,11 @@ struct PlannerView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    if let days = model.daysLeft {
+                    if model.isSettlementPeriod {
+                        Text("제출 기간")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(Theme.payment)
+                    } else if let days = model.daysLeft {
                         Text(days == 0 ? "오늘 마감" : "D-\(days)")
                             .font(.subheadline.bold())
                             .foregroundStyle(days <= 31 ? Theme.payment : .secondary)

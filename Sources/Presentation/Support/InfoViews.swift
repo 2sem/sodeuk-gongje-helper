@@ -55,6 +55,71 @@ struct ChecklistView: View {
     }
 }
 
+extension TaxRulesSource {
+    var label: String {
+        switch self {
+        case .bundled: "앱 내장"
+        case .downloaded: "Supabase에서 받음"
+        case .bundledFallback(let year): "앱 내장 (\(String(year))년 기준 추정)"
+        }
+    }
+}
+
+/// 올해 세법 규칙이 아직 없을 때 보여주는 안내.
+struct RulesFallbackBanner: View {
+    @Environment(AppViewModel.self) private var model
+
+    var body: some View {
+        if let year = model.rulesFallbackYear {
+            Label("아직 \(String(model.taxYear))년 세법이 반영되지 않았어요. \(String(year))년 기준으로 추정한 금액이에요.", systemImage: "exclamationmark.triangle.fill")
+                .font(.footnote)
+                .foregroundStyle(Theme.payment)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.payment.opacity(0.1)))
+        }
+    }
+}
+
+/// 1~2월: 올해 지출은 끝났고 회사에 서류를 낼 때라는 안내.
+struct SettlementCard: View {
+    @Environment(AppViewModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("\(String(model.taxYear))년 지출은 끝났어요", systemImage: "tray.full.fill")
+                .font(.headline)
+            Text("지금은 회사에 서류를 낼 때예요. 아래 지출 가이드는 내년 계획용이에요.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if !model.profile.isEmpty {
+                Text(model.result.refund >= 0
+                     ? "입력한 대로면 예상 환급액 \(Money.won(model.result.refund))"
+                     : "입력한 대로면 예상 추가 납부액 \(Money.won(-model.result.refund))")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(model.result.refund >= 0 ? Theme.saving : Theme.payment)
+                    .monospacedDigit()
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: "1. 1월 15일부터 홈택스 간소화 자료 내려받기")
+                Text(verbatim: "2. 간소화에 안 나오는 서류 챙기기 (월세·안경·교복 등)")
+                Text(verbatim: "3. 회사 마감 전에 공제신고서 제출 (보통 1월 말~2월 초)")
+            }
+            .font(.subheadline)
+            NavigationLink {
+                ChecklistView()
+            } label: {
+                Text("서류 체크리스트 보기")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.cardBackground))
+    }
+}
+
 struct AboutView: View {
     @Environment(AppViewModel.self) private var model
     @State private var confirmsReset = false
@@ -64,7 +129,7 @@ struct AboutView: View {
             Section("계산 기준") {
                 LabeledContent("귀속연도", value: "\(String(model.rules.taxYear))년")
                 LabeledContent("규칙 버전", value: "v\(model.rules.version)")
-                LabeledContent("규칙 출처", value: model.rulesSource == .downloaded ? "Supabase에서 받음" : "앱 내장")
+                LabeledContent("규칙 출처", value: model.rulesSource.label)
                 if let checked = model.rulesLastChecked {
                     LabeledContent("마지막 확인", value: checked.formatted(date: .abbreviated, time: .shortened))
                 }
