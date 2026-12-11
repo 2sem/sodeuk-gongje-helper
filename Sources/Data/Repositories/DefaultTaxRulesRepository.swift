@@ -34,6 +34,7 @@ public final class DefaultTaxRulesRepository: TaxRulesRepository, @unchecked Sen
             let data = defaults.data(forKey: cacheKey(taxYear)),
             let cached = try? JSONDecoder().decode(TaxRules.self, from: data),
             cached.taxYear == taxYear,
+            cached.validationProblems.isEmpty,
             cached.version > bundled.version || self.bundled[taxYear] == nil
         else { return bundled }
         return cached
@@ -43,7 +44,8 @@ public final class DefaultTaxRulesRepository: TaxRulesRepository, @unchecked Sen
         guard let remote else { return nil }
         let fetched: TaxRules?
         do {
-            fetched = try await remote.latestRules(for: taxYear)
+            let candidates = try await remote.publishedRules(for: taxYear)
+            fetched = candidates.first { $0.taxYear == taxYear && $0.validationProblems.isEmpty }
         } catch {
             return nil
         }

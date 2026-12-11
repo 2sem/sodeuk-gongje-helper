@@ -22,8 +22,50 @@ final class DataTests: XCTestCase {
     }
 
     struct StubRemote: TaxRulesRemoteDataSource {
-        var rules: TaxRules?
-        func latestRules(for taxYear: Int) async throws -> TaxRules? { rules }
+        var list: [TaxRules]
+        init(rules: TaxRules?) { list = rules.map { [$0] } ?? [] }
+        init(list: [TaxRules]) { self.list = list }
+        func publishedRules(for taxYear: Int) async throws -> [TaxRules] { list }
+    }
+
+    func testInvalidRemoteRulesAreSkipped() async {
+        var broken = TaxRules.year2026
+        broken.version = 3
+        broken.medical.rate = 15
+        var good = TaxRules.year2026
+        good.version = 2
+        let repo = DefaultTaxRulesRepository(remote: StubRemote(list: [broken, good]), defaults: defaults)
+        let refreshed = await repo.refreshRules(for: 2026)
+        XCTAssertEqual(refreshed, good)
+        XCTAssertEqual(repo.cachedRules(for: 2026), good)
+    }
+
+    func testOnlyInvalidRemoteRulesKeepCurrentRules() async {
+        var broken = TaxRules.year2026
+        broken.version = 3
+        broken.schemaVersion = TaxRules.supportedSchemaVersion + 1
+        let repo = DefaultTaxRulesRepository(remote: StubRemote(rules: broken), defaults: defaults)
+        let refreshed = await repo.refreshRules(for: 2026)
+        XCTAssertNil(refreshed)
+        XCTAssertEqual(repo.cachedRules(for: 2026), .year2026)
+    }
+
+    func testInvalidCachedRulesAreIgnored() throws {
+        var broken = TaxRules.year2026
+        broken.version = 5
+        broken.card.creditRate = -0.1
+        defaults.set(try JSONEncoder().encode(broken), forKey: "taxRules.2026")
+        let repo = DefaultTaxRulesRepository(remote: nil, defaults: defaults)
+        XCTAssertEqual(repo.cachedRules(for: 2026), .year2026)
+    }
+
+    func testRowWithUnknownRulesFormatDecodesAsNil() throws {
+        let good = String(data: try JSONEncoder().encode(TaxRules.year2026), encoding: .utf8)!
+        let json = #"[{"version":3,"rules":{"taxYear":2026}},{"version":1,"rules":\#(good)}]"#
+        let rows = try JSONDecoder().decode([SupabaseTaxRulesDataSource.Row].self, from: Data(json.utf8))
+        XCTAssertEqual(rows.map(\.version), [3, 1])
+        XCTAssertNil(rows[0].rules)
+        XCTAssertEqual(rows[1].rules, .year2026)
     }
 
     func testFallsBackToBundledRules() async {

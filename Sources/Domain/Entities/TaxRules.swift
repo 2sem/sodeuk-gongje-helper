@@ -6,6 +6,8 @@ import Foundation
 public struct TaxRules: Codable, Equatable, Sendable {
     public var taxYear: Int
     public var version: Int
+    /// JSON format version. Rows newer than `TaxRules.supportedSchemaVersion` are skipped by this app.
+    public var schemaVersion: Int? = nil
 
     public var incomeTax: ProgressiveSchedule
     public var earnedIncomeDeduction: ProgressiveSchedule
