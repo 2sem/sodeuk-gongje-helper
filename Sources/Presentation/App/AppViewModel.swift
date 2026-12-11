@@ -110,7 +110,7 @@ public final class AppViewModel {
     public var canScheduleReminders: Bool { reminderScheduler != nil && !isSettlementPeriod }
 
     public var reminders: [YearEndReminder] {
-        YearEndReminderPlanner.reminders(plan: plan, taxYear: taxYear, now: now())
+        YearEndReminderPlanner.reminders(plan: plan, taxLeft: result.totalTax, taxYear: taxYear, now: now())
     }
 
     public func setRemindersEnabled(_ enabled: Bool) async {

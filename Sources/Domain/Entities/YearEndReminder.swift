@@ -16,15 +16,17 @@ public enum YearEndReminderPlanner {
     /// Items that must be paid by Dec 31 and can be topped up on short notice.
     static let kinds: [SpendingGuide.Kind] = [.pension, .hometown, .political, .card, .subscription]
 
-    public static func reminders(plan: SpendingPlan, taxYear: Int, now: Date, calendar: Calendar = .current) -> [YearEndReminder] {
+    /// - Parameter taxLeft: tax still owed with what's entered now; no item can save more than this.
+    public static func reminders(plan: SpendingPlan, taxLeft: Int = .max, taxYear: Int, now: Date, calendar: Calendar = .current) -> [YearEndReminder] {
+        func saving(_ guide: SpendingGuide) -> Int { min(guide.remainingSaving, taxLeft) }
         let open = plan.guides
-            .filter { kinds.contains($0.kind) && $0.isEligible && $0.remainingSpend > 0 && $0.remainingSaving >= 10_000 }
-            .sorted { $0.remainingSaving > $1.remainingSaving }
+            .filter { kinds.contains($0.kind) && $0.isEligible && $0.remainingSpend > 0 && saving($0) >= 10_000 }
+            .sorted { saving($0) > saving($1) }
         guard let top = open.first else { return [] }
-        var body = "\(name(top.kind))에 \(Money.short(top.remainingSpend)) 더 \(verb(top.kind)) \(Money.short(top.remainingSaving)) 돌려받아요."
+        var body = "\(name(top.kind))에 \(Money.short(top.remainingSpend)) 더 \(verb(top.kind)) \(Money.short(saving(top))) 돌려받아요."
         // Items share one tax bill, so the total is the combined forecast, not the sum.
-        let total = min(open.reduce(0) { $0 + $1.remainingSaving }, plan.combinedRemainingSaving)
-        if open.count > 1, total > top.remainingSaving {
+        let total = min(open.reduce(0) { $0 + saving($1) }, plan.combinedRemainingSaving, taxLeft)
+        if open.count > 1, total > saving(top) {
             body += " 남은 혜택은 모두 \(Money.short(total))이에요."
         }
         return days.compactMap { day in
