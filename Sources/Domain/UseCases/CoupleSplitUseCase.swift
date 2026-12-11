@@ -1,5 +1,6 @@
 /// 맞벌이 부부가 카드·의료비·자녀 공제를 어떻게 나누면 둘이 합친 세금이 가장 적은지 찾아요.
 /// The spouse is modelled from salary alone, with 4대보험 estimated. Card spending is tried in 10% steps.
+/// Only 일반 의료비 can move: a child's bills go with whoever claims the child, and 본인·65세 이상·장애인·난임 bills stay with me.
 public struct CoupleSplitUseCase: Sendable {
     public enum Side: Equatable, Sendable {
         case me
@@ -33,9 +34,6 @@ public struct CoupleSplitUseCase: Sendable {
         myBase.isSpouseDisabled = false
         myBase.card = CardSpending()
         myBase.medicalGeneral = 0
-        myBase.medicalSelfAndSpecial = 0
-        myBase.medicalPremature = 0
-        myBase.medicalInfertility = 0
         myBase.children = []
 
         var spouseBase = TaxProfile()
@@ -45,9 +43,6 @@ public struct CoupleSplitUseCase: Sendable {
 
         func addMedical(_ p: inout TaxProfile) {
             p.medicalGeneral += profile.medicalGeneral
-            p.medicalSelfAndSpecial += profile.medicalSelfAndSpecial
-            p.medicalPremature += profile.medicalPremature
-            p.medicalInfertility += profile.medicalInfertility
         }
 
         func tax(cardTenths: Int, medical: Side, children: Side) -> (tax: Int, myCard: Int) {
@@ -68,7 +63,9 @@ public struct CoupleSplitUseCase: Sendable {
         )
         let cardSteps = profile.card.total > 0 ? Array(stride(from: 10, through: 0, by: -1)) : [10]
         for children in [Side.me, .spouse] where !(children == .spouse && profile.children.isEmpty) {
-            for medical in [Side.me, .spouse] where !(medical == .spouse && !hasMedical(profile)) {
+            let medicalSides: [Side] = !profile.children.isEmpty ? [children]
+                : profile.medicalGeneral > 0 ? [.me, .spouse] : [.me]
+            for medical in medicalSides {
                 for tenths in cardSteps {
                     let candidate = tax(cardTenths: tenths, medical: medical, children: children)
                     if candidate.tax < best.bestTax {
@@ -82,10 +79,6 @@ public struct CoupleSplitUseCase: Sendable {
             }
         }
         return best
-    }
-
-    private func hasMedical(_ p: TaxProfile) -> Bool {
-        p.medicalGeneral + p.medicalSelfAndSpecial + p.medicalPremature + p.medicalInfertility > 0
     }
 }
 

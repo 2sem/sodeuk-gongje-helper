@@ -9,7 +9,7 @@ struct CoupleSplitSheet: View {
     var body: some View {
         @Bindable var model = model
         let profile = model.profile
-        let medical = profile.medicalGeneral + profile.medicalSelfAndSpecial + profile.medicalPremature + profile.medicalInfertility
+        let medical = profile.medicalGeneral
         NavigationStack {
             Form {
                 Section {
@@ -39,7 +39,7 @@ struct CoupleSplitSheet: View {
                             row("카드 사용", detail: "나 \(Money.short(result.myCard)) · 배우자 \(Money.short(result.spouseCard))")
                         }
                         if medical > 0 {
-                            row("의료비 \(Money.short(medical))", detail: side(result.medical))
+                            row("가족 의료비 \(Money.short(medical))", detail: side(result.medical))
                         }
                         if !profile.children.isEmpty {
                             row("자녀 \(profile.children.count)명 공제", detail: side(result.children))
@@ -60,7 +60,7 @@ struct CoupleSplitSheet: View {
                         Text("부부 세금 합계 \(Money.won(result.bestTax)) (지방소득세 포함)")
                             .font(.footnote)
                             .monospacedDigit()
-                        Text("카드는 카드 명의자만, 의료비는 결제한 사람만 공제받아요. 자녀는 한 명만 공제받을 수 있어요.")
+                        Text("카드는 카드 명의자만 공제받아요. 자녀 의료비는 자녀를 공제받는 사람만 받을 수 있어서 함께 옮겨요. 본인·65세 이상·장애인 의료비는 그대로 내 쪽에 둬요.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }

@@ -48,6 +48,22 @@ final class CoupleSplitUseCaseTests: XCTestCase {
         XCTAssertGreaterThan(result.saving, 0)
     }
 
+    func testChildMedicalFollowsChildren() throws {
+        let p = profile(30_000_000) {
+            $0.medicalGeneral = 3_000_000
+            $0.children = [ChildInfo(birthYear: 2016, birthOrder: 1)]
+        }
+        let result = try XCTUnwrap(useCase.execute(profile: p, spouseSalary: 100_000_000, rules: rules))
+        XCTAssertEqual(result.medical, result.children)
+    }
+
+    func testSelfMedicalStaysWithMe() throws {
+        let p = profile(80_000_000) { $0.medicalSelfAndSpecial = 5_000_000 }
+        let result = try XCTUnwrap(useCase.execute(profile: p, spouseSalary: 30_000_000, rules: rules))
+        XCTAssertEqual(result.medical, .me)
+        XCTAssertEqual(result.saving, 0)
+    }
+
     func testBestIsNeverWorseThanAllOnMe() throws {
         let p = profile(55_000_000) {
             $0.card.credit = 15_000_000
