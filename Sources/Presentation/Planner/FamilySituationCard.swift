@@ -39,6 +39,22 @@ struct FamilySituationCard: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Divider().padding(.top, 12)
                     group("배우자") {
+                        Toggle("결혼했어요", isOn: Binding(
+                            get: { model.profile.isMarried },
+                            set: {
+                                model.profile.isMarried = $0
+                                if !$0 {
+                                    model.profile.hasSpouseDeduction = false
+                                    model.profile.isSpouseDisabled = false
+                                    model.profile.marriedThisYear = false
+                                }
+                            }
+                        ))
+                        .font(.subheadline)
+                        if model.profile.isMarried {
+                            Toggle("\(String(model.taxYear))년에 혼인신고 했어요", isOn: $model.profile.marriedThisYear)
+                                .font(.subheadline)
+                        }
                         Toggle(isOn: Binding(
                             get: { model.profile.hasSpouseDeduction },
                             set: { model.profile.hasSpouseDeduction = $0; if $0 { model.profile.isMarried = true } else { model.profile.isSpouseDisabled = false } }
