@@ -23,7 +23,10 @@ public enum YearEndReminderPlanner {
             .filter { kinds.contains($0.kind) && $0.isEligible && $0.remainingSpend > 0 && saving($0) >= 10_000 }
             .sorted { saving($0) > saving($1) }
         guard let top = open.first else { return [] }
-        var body = "\(name(top.kind))에 \(Money.short(top.remainingSpend)) 더 \(verb(top.kind)) \(Money.short(saving(top))) 돌려받아요."
+        // When the tax left caps the benefit, less than `remainingSpend` is enough, so don't quote an amount.
+        var body = saving(top) < top.remainingSaving
+            ? "\(name(top.kind))에 더 \(verb(top.kind)) 남은 세금 \(Money.short(saving(top)))을 모두 돌려받아요."
+            : "\(name(top.kind))에 \(Money.short(top.remainingSpend)) 더 \(verb(top.kind)) \(Money.short(saving(top))) 돌려받아요."
         // Items share one tax bill, so the total is the combined forecast, not the sum.
         let total = min(open.reduce(0) { $0 + saving($1) }, plan.combinedRemainingSaving, taxLeft)
         if open.count > 1, total > saving(top) {

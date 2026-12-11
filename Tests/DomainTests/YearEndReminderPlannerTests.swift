@@ -49,7 +49,7 @@ final class YearEndReminderPlannerTests: XCTestCase {
     func testSavingIsCappedByTaxLeft() throws {
         let reminders = YearEndReminderPlanner.reminders(plan: plan(), taxLeft: 300_000, taxYear: 2026, now: date(11, 15), calendar: calendar)
         let body = try XCTUnwrap(reminders.first?.body)
-        XCTAssertTrue(body.contains("30만원 돌려받아요."), body)
+        XCTAssertTrue(body.hasPrefix("연금저축·IRP에 더 넣으면 남은 세금 30만원을 모두 돌려받아요."), body)
         XCTAssertFalse(body.contains("남은 혜택은 모두"), body)
         XCTAssertTrue(YearEndReminderPlanner.reminders(plan: plan(), taxLeft: 5_000, taxYear: 2026, now: date(11, 15), calendar: calendar).isEmpty)
     }
