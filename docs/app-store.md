@@ -6,7 +6,7 @@
 - 부제: 연봉만 넣으면 보이는 연말정산 지출 가이드
 - 카테고리: 금융
 - 연령 등급: 4+
-- 개인정보 처리방침 URL: https://github.com/2sem/sodeuk-gongje-helper/blob/main/docs/privacy.md
+- 개인정보 처리방침 URL: https://github.com/2sem/sodeuk-gongje-helper-ios/blob/main/docs/privacy.md
 - 앱 개인정보 (App Privacy): 데이터 수집 안 함
 
 ## 설명
