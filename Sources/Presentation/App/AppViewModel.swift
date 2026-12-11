@@ -22,6 +22,11 @@ public final class AppViewModel {
         }
     }
 
+    /// 12월 연말 알림. 켤 때 알림 권한을 요청해요.
+    public private(set) var remindersEnabled: Bool
+    /// 알림 권한이 거부돼서 켜지 못했을 때.
+    public private(set) var remindersDenied = false
+
     public var hasCompletedOnboarding: Bool {
         didSet { defaults.set(hasCompletedOnboarding, forKey: Self.onboardingKey) }
     }
@@ -33,7 +38,10 @@ public final class AppViewModel {
     private let estimatePlan: EstimateSpendingPlanUseCase
     private let defaults: UserDefaults
     private let now: () -> Date
+    private let reminderScheduler: ReminderScheduler?
+    private var reminderTask: Task<Void, Never>?
     private static let onboardingKey = "hasCompletedOnboarding"
+    private static let remindersKey = "yearEndRemindersEnabled"
 
     public init(
         taxYear: Int,
@@ -43,6 +51,7 @@ public final class AppViewModel {
         generateTips: GenerateSavingTipsUseCase = .init(),
         estimatePlan: EstimateSpendingPlanUseCase = .init(),
         defaults: UserDefaults = .standard,
+        reminderScheduler: ReminderScheduler? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         self.taxYear = taxYear
@@ -52,6 +61,8 @@ public final class AppViewModel {
         self.generateTips = generateTips
         self.estimatePlan = estimatePlan
         self.defaults = defaults
+        self.reminderScheduler = reminderScheduler
+        self.remindersEnabled = reminderScheduler != nil && defaults.bool(forKey: Self.remindersKey)
         self.now = now
         let rules = rulesUseCases.current(for: taxYear)
         let profile = profileUseCases.load()
@@ -93,6 +104,38 @@ public final class AppViewModel {
         recalculate()
     }
 
+    /// Whether the reminder toggle can be shown (a scheduler exists and Dec 31 hasn't passed).
+    public var canScheduleReminders: Bool { reminderScheduler != nil && !isSettlementPeriod }
+
+    public var reminders: [YearEndReminder] {
+        YearEndReminderPlanner.reminders(plan: plan, taxYear: taxYear, now: now())
+    }
+
+    public func setRemindersEnabled(_ enabled: Bool) async {
+        guard let reminderScheduler else { return }
+        remindersDenied = false
+        if enabled, !(await reminderScheduler.requestAuthorization()) {
+            remindersDenied = true
+            remindersEnabled = false
+        } else {
+            remindersEnabled = enabled
+        }
+        defaults.set(remindersEnabled, forKey: Self.remindersKey)
+        rescheduleReminders()
+    }
+
+    /// Re-plans the reminders with the latest remaining amounts (called after every profile or rule change).
+    public func rescheduleReminders() {
+        guard let reminderScheduler else { return }
+        let reminders = remindersEnabled ? self.reminders : []
+        reminderTask?.cancel()
+        reminderTask = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            await reminderScheduler.replace(with: reminders)
+        }
+    }
+
     public func applySocialInsuranceEstimate() {
         let estimate = calculator.estimatedSocialInsurance(salary: profile.salary)
         profile.nationalPension = estimate.nationalPension
@@ -117,5 +160,6 @@ public final class AppViewModel {
         result = calculateTax.execute(profile: profile, rules: rules)
         tips = generateTips.execute(profile: profile, rules: rules)
         plan = estimatePlan.execute(profile: profile, rules: rules)
+        if remindersEnabled { rescheduleReminders() }
     }
 }
