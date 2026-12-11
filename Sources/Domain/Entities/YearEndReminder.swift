@@ -17,14 +17,19 @@ public enum YearEndReminderPlanner {
     static let kinds: [SpendingGuide.Kind] = [.pension, .hometown, .political, .card, .cardExtra, .subscription]
 
     public static func reminders(plan: SpendingPlan, taxYear: Int, now: Date, calendar: Calendar = .current) -> [YearEndReminder] {
+        let combined = plan.combinedRemainingSaving
+        guard combined >= 10_000 else { return [] }
+        // 전통시장·대중교통 is priced as if the base card deduction were already full.
+        let cardFull = !plan.guides.contains { $0.kind == .card && $0.isEligible && $0.remainingSpend > 0 }
         let open = plan.guides
             .filter { kinds.contains($0.kind) && $0.isEligible && $0.remainingSpend > 0 && $0.remainingSaving >= 10_000 }
+            .filter { $0.kind != .cardExtra || cardFull }
             .sorted { $0.remainingSaving > $1.remainingSaving }
         guard let top = open.first else { return [] }
-        let total = open.reduce(0) { $0 + $1.remainingSaving }
-        var body = "\(name(top.kind))에 \(Money.short(top.remainingSpend)) 더 \(verb(top.kind)) \(Money.short(top.remainingSaving)) 돌려받아요."
+        let total = min(open.reduce(0) { $0 + $1.remainingSaving }, combined)
+        var body = "\(name(top.kind))에 \(Money.short(top.remainingSpend)) 더 \(verb(top.kind)) \(Money.short(min(top.remainingSaving, combined))) 돌려받아요."
         if open.count > 1 {
-            body += " 남은 혜택은 모두 \(Money.short(min(total, plan.combinedRemainingSaving.nonZero ?? total)))이에요."
+            body += " 남은 혜택은 모두 \(Money.short(total))이에요."
         }
         return days.compactMap { day in
             let components = DateComponents(year: taxYear, month: 12, day: day, hour: 10)
@@ -58,8 +63,4 @@ public enum YearEndReminderPlanner {
         default: "쓰면"
         }
     }
-}
-
-private extension Int {
-    var nonZero: Int? { self == 0 ? nil : self }
 }

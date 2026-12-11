@@ -74,6 +74,8 @@ public final class AppViewModel {
         self.hasCompletedOnboarding = defaults.bool(forKey: Self.onboardingKey) || !profile.isEmpty
         self.tips = generateTips.execute(profile: profile, rules: rules)
         self.plan = estimatePlan.execute(profile: profile, rules: rules)
+        // A new tax year has no reminders scheduled yet.
+        if remindersEnabled { rescheduleReminders() }
     }
 
     public var daysLeft: Int? { TaxCalendar.daysLeft(in: taxYear, now: now()) }

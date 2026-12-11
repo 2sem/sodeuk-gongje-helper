@@ -45,4 +45,20 @@ final class YearEndReminderPlannerTests: XCTestCase {
         let empty = EstimateSpendingPlanUseCase().execute(profile: TaxProfile(), rules: .year2026)
         XCTAssertTrue(YearEndReminderPlanner.reminders(plan: empty, taxYear: 2026, now: date(11, 15), calendar: calendar).isEmpty)
     }
+
+    func testNoCardExtraBeforeBaseCardIsFull() {
+        let p = plan()
+        XCTAssertTrue(p.guides.contains { $0.kind == .card && $0.remainingSpend > 0 })
+        let reminders = YearEndReminderPlanner.reminders(plan: p, taxYear: 2026, now: date(11, 15), calendar: calendar)
+        XCTAssertFalse(reminders.contains { $0.body.contains("전통시장") })
+    }
+
+    func testNoRemindersWhenNothingLeftToSave() {
+        var p = TaxProfile()
+        p.salary = 14_000_000
+        let lowPlan = EstimateSpendingPlanUseCase().execute(profile: p, rules: .year2026)
+        if lowPlan.combinedRemainingSaving < 10_000 {
+            XCTAssertTrue(YearEndReminderPlanner.reminders(plan: lowPlan, taxYear: 2026, now: date(11, 15), calendar: calendar).isEmpty)
+        }
+    }
 }
