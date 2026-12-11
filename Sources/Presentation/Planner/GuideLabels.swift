@@ -11,7 +11,8 @@ extension SpendingGuide.Kind {
         case .cardExtra: "대중교통 (추가 한도)"
         case .rent: "월세"
         case .subscription: "주택청약저축"
-        case .medical: "의료비"
+        case .medical: "가족 의료비 (일반)"
+        case .medicalSelf: "의료비 (본인·65세 이상·장애인)"
         case .insurance: "보장성 보험료"
         case .growthFund: "국민성장펀드"
         }
@@ -27,6 +28,7 @@ extension SpendingGuide.Kind {
         case .rent: "house.fill"
         case .subscription: "key.fill"
         case .medical: "cross.case.fill"
+        case .medicalSelf: "heart.text.square.fill"
         case .insurance: "umbrella.fill"
         case .growthFund: "chart.bar.fill"
         }
@@ -42,6 +44,7 @@ extension SpendingGuide.Kind {
         case .rent: .orange
         case .subscription: .brown
         case .medical: .red
+        case .medicalSelf: .purple
         case .insurance: .pink
         case .growthFund: .mint
         }
@@ -65,7 +68,9 @@ extension SpendingGuide.Kind {
         case .subscription:
             "무주택 세대주가 연 300만원까지 넣으면 40%를 소득공제받아요. 은행에 '무주택확인서'를 제출해야 해요."
         case .medical:
-            "총급여의 3%를 넘게 쓴 의료비부터 15% 공제돼요. 맞벌이면 급여가 적은 쪽으로 몰면 문턱이 낮아져요."
+            "본인·65세 이상·장애인을 뺀 가족 의료비예요. 총급여의 3%를 넘게 쓴 금액부터 연 700만원까지 15% 공제돼요. 맞벌이면 급여가 적은 쪽으로 몰면 문턱이 낮아져요."
+        case .medicalSelf:
+            "본인, 65세 이상 부양가족, 장애인 의료비는 한도 없이 총급여 3% 초과분의 15%를 돌려받아요. 표시된 최대 금액은 낼 세금이 0원이 되는 지점이에요."
         case .insurance:
             "보장성 보험료 연 100만원까지 12%. 다른 특별공제와 합쳐 표준세액공제(13만원)보다 커야 효과가 있어요."
         case .growthFund:

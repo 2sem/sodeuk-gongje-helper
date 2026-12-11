@@ -11,6 +11,8 @@ public struct SpendingGuide: Equatable, Identifiable, Sendable {
         case rent
         case subscription
         case medical
+        /// 본인·65세 이상·장애인 의료비 (한도 없음)
+        case medicalSelf
         case insurance
         case growthFund
     }
@@ -53,7 +55,7 @@ public struct SpendingGuide: Equatable, Identifiable, Sendable {
     public var isPlannable: Bool {
         switch kind {
         case .hometown, .political, .pension, .card, .cardExtra, .subscription: true
-        case .rent, .medical, .insurance, .growthFund: false
+        case .rent, .medical, .medicalSelf, .insurance, .growthFund: false
         }
     }
     public var isEligible: Bool { ineligibleReason == nil && maxSaving > 0 }

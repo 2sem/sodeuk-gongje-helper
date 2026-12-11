@@ -159,6 +159,7 @@ public struct EstimateSpendingPlanUseCase: Sendable {
             if amount > 0 { profile.isHomeless = true }
         case .subscription: profile.subscriptionSavings = amount
         case .medical: profile.medicalGeneral = amount
+        case .medicalSelf: profile.medicalSelfAndSpecial = amount
         case .insurance: profile.insurancePremium = amount
         case .growthFund: profile.growthFundInvestment = amount
         }
@@ -177,7 +178,8 @@ public struct EstimateSpendingPlanUseCase: Sendable {
         case .cardExtra: p.card.transit
         case .rent: p.monthlyRentPaid
         case .subscription: p.subscriptionSavings
-        case .medical: p.medicalGeneral + p.medicalSelfAndSpecial
+        case .medical: p.medicalGeneral
+        case .medicalSelf: p.medicalSelfAndSpecial
         case .insurance: p.insurancePremium
         case .growthFund: p.growthFundInvestment
         }
@@ -201,7 +203,7 @@ public struct EstimateSpendingPlanUseCase: Sendable {
             return startTax - calculator.calculate(p).totalTax
         }
 
-        let scanCap = upperBound(kind, salary: salary, rules: rules)
+        let scanCap = upperBound(kind, salary: salary, tax: startTax, rules: rules)
         let maxSaving = max(0, saving(scanCap))
         let fullAt = maxSaving > 0 ? smallest(upTo: scanCap) { saving($0) >= maxSaving } : 0
         let firstPositive = maxSaving > 0 ? smallest(upTo: fullAt) { saving($0) > 0 } : 0
@@ -238,8 +240,8 @@ public struct EstimateSpendingPlanUseCase: Sendable {
         return min(upper, lo * step)
     }
 
-    /// Spend at which the legal limit is certainly reached.
-    private func upperBound(_ kind: SpendingGuide.Kind, salary: Int, rules: TaxRules) -> Int {
+    /// Spend at which the legal limit (or zero tax, for uncapped items) is certainly reached.
+    private func upperBound(_ kind: SpendingGuide.Kind, salary: Int, tax: Int, rules: TaxRules) -> Int {
         switch kind {
         case .hometown: 200_000
         case .political: 100_000
@@ -251,6 +253,7 @@ public struct EstimateSpendingPlanUseCase: Sendable {
         case .rent: rules.rent.cap
         case .subscription: rules.housing.subscriptionCap
         case .medical: Int((Double(salary) * rules.medical.thresholdRate).rounded(.up)) + rules.medical.generalCap
+        case .medicalSelf: Int((Double(salary) * rules.medical.thresholdRate).rounded(.up)) + Int((Double(tax) / rules.medical.rate).rounded(.up))
         case .insurance: rules.insurance.cap
         case .growthFund: 70_000_000
         }
@@ -261,7 +264,7 @@ public struct EstimateSpendingPlanUseCase: Sendable {
         case .hometown, .political: .donation
         case .pension, .subscription, .growthFund: .savings
         case .card, .cardExtra: .living
-        case .rent, .medical, .insurance: .expense
+        case .rent, .medical, .medicalSelf, .insurance: .expense
         }
     }
 
@@ -281,7 +284,7 @@ public struct EstimateSpendingPlanUseCase: Sendable {
         }
         if maxSaving == 0 {
             switch kind {
-            case .insurance, .medical:
+            case .insurance, .medical, .medicalSelf:
                 return "이것만으로는 표준세액공제(\(Money.short(rules.standardCredit)))보다 적어요. 의료비·교육비·기부금과 합치면 혜택이 생길 수 있어요"
             default:
                 return "지금 조건에서는 줄어드는 세금이 없어요"

@@ -44,6 +44,26 @@ final class EstimateSpendingPlanUseCaseTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(medical.startsAfter, 1_500_000)
     }
 
+    func testSelfAndSpecialMedicalHasNoCap() throws {
+        let guides = plan(salary: 100_000_000).guides
+        let general = try XCTUnwrap(guides.first { $0.kind == .medical })
+        let special = try XCTUnwrap(guides.first { $0.kind == .medicalSelf })
+        XCTAssertEqual(special.startsAfter, 3_000_000, accuracy: 10_000)
+        // 일반 의료비는 700만원 한도에서 멈추지만, 본인·65세 이상·장애인 의료비는 계속 공제돼요.
+        XCTAssertEqual(general.fullBenefitAt, 10_000_000, accuracy: 10_000)
+        XCTAssertGreaterThan(special.fullBenefitAt, general.fullBenefitAt)
+        XCTAssertGreaterThan(special.maxSaving, general.maxSaving)
+    }
+
+    func testMedicalCurrentSpendIsSplitByKind() throws {
+        var p = TaxProfile()
+        p.salary = 50_000_000
+        p.medicalSelfAndSpecial = 5_000_000
+        let guides = useCase.execute(profile: p, rules: .year2026).guides
+        XCTAssertEqual(try XCTUnwrap(guides.first { $0.kind == .medicalSelf }).currentSpend, 5_000_000)
+        XCTAssertEqual(try XCTUnwrap(guides.first { $0.kind == .medical }).currentSpend, 0)
+    }
+
     func testRentIneligibleAboveSalaryLimit() throws {
         let rent = try XCTUnwrap(plan(salary: 90_000_000).guides.first { $0.kind == .rent })
         XCTAssertFalse(rent.isEligible)
