@@ -5,6 +5,7 @@ import SwiftUI
 struct PlannerView: View {
     @Environment(AppViewModel.self) private var model
     @State private var path: [SpendingGuide.Kind] = []
+    @FocusState private var salaryFocused: Bool
 
     var body: some View {
         @Bindable var model = model
@@ -32,6 +33,12 @@ struct PlannerView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color(.systemGroupedBackground))
+            .task(id: model.hasCompletedOnboarding) {
+                guard model.hasCompletedOnboarding, model.profile.salary == 0 else { return }
+                // Wait for the onboarding cover to finish dismissing before raising the keyboard.
+                try? await Task.sleep(for: .milliseconds(600))
+                salaryFocused = true
+            }
             .navigationTitle("얼마 쓰면 돌려받을까")
             .navigationDestination(for: SpendingGuide.Kind.self) { kind in
                 GuideDetailView(kind: kind)
@@ -62,7 +69,8 @@ struct PlannerView: View {
                 title: "연봉",
                 value: $model.profile.salary,
                 help: "비과세 수당(식대 월 20만원 등)을 뺀 금액이 총급여예요. 모르면 연봉을 그대로 넣어도 괜찮아요.",
-                chips: [1_000_000, 10_000_000]
+                chips: [1_000_000, 10_000_000],
+                focus: $salaryFocused
             )
             if model.profile.salary == 0 {
                 Text("연봉을 넣으면 항목별로 얼마를 써야 세금을 돌려받는지 바로 알려드려요.")
