@@ -7,3 +7,12 @@ DerivedData/
 Tuist/.build/
 xcuserdata/
 Configs/Secrets.xcconfig
+
+# CD signing artifacts
+*.p12
+*.mobileprovision
+api-key.json
+exportOptions.plist
+Output/
+fastlane/report.xml
+fastlane/README.md

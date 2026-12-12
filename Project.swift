@@ -62,6 +62,8 @@ let project = Project(
             deploymentTargets: deploymentTargets,
             infoPlist: .extendingDefault(with: [
                 "CFBundleDisplayName": "소득공제도우미",
+                "CFBundleShortVersionString": "$(MARKETING_VERSION)",
+                "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
                 "CFBundleDevelopmentRegion": "ko",
                 "UILaunchScreen": ["UIColorName": "LaunchBackground"],
                 "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
