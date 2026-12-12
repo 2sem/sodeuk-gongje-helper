@@ -64,7 +64,6 @@ platform :ios do
         submit_for_review: true,
         automatic_release: false,
         force: true,
-        skip_metadata: true,
         skip_screenshots: true,
         run_precheck_before_submit: false
       )
