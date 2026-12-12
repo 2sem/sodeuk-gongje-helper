@@ -2,6 +2,7 @@ import ProjectDescription
 
 let bundlePrefix = "com.2sem.taxgongjehelper"
 let deploymentTargets: DeploymentTargets = .iOS("17.0")
+let logicDeploymentTargets: DeploymentTargets = .multiplatform(iOS: "17.0", macOS: "14.0")
 
 let baseSettings: SettingsDictionary = [
     "SWIFT_VERSION": "5.0",
@@ -11,15 +12,16 @@ let baseSettings: SettingsDictionary = [
 
 func framework(
     _ name: String,
+    destinations: Destinations = .iOS,
     dependencies: [TargetDependency] = [],
     resources: ResourceFileElements? = nil
 ) -> Target {
     .target(
         name: name,
-        destinations: .iOS,
+        destinations: destinations,
         product: .framework,
         bundleId: "\(bundlePrefix).\(name.lowercased())",
-        deploymentTargets: deploymentTargets,
+        deploymentTargets: destinations.contains(.mac) ? logicDeploymentTargets : deploymentTargets,
         sources: ["Sources/\(name)/**"],
         resources: resources,
         dependencies: dependencies,
@@ -30,10 +32,10 @@ func framework(
 func unitTests(_ name: String, testing target: String) -> Target {
     .target(
         name: name,
-        destinations: .iOS,
+        destinations: .iOS.union([.mac]),
         product: .unitTests,
         bundleId: "\(bundlePrefix).\(name.lowercased())",
-        deploymentTargets: deploymentTargets,
+        deploymentTargets: logicDeploymentTargets,
         sources: ["Tests/\(name)/**"],
         dependencies: [.target(name: target)],
         settings: .settings(base: baseSettings)
@@ -89,9 +91,10 @@ let project = Project(
             ],
             settings: .settings(base: baseSettings.merging(["OTHER_LDFLAGS": "$(inherited) -ObjC"]) { $1 })
         ),
-        framework("Domain"),
+        framework("Domain", destinations: .iOS.union([.mac])),
         framework(
             "Data",
+            destinations: .iOS.union([.mac]),
             dependencies: [
                 .target(name: "Domain"),
                 .external(name: "Supabase"),
@@ -115,6 +118,12 @@ let project = Project(
             buildAction: .buildAction(targets: ["TaxGongjeHelper"]),
             testAction: .targets(["DomainTests", "DataTests"]),
             runAction: .runAction(executable: "TaxGongjeHelper")
+        ),
+        .scheme(
+            name: "UnitTests",
+            shared: true,
+            buildAction: .buildAction(targets: ["DomainTests", "DataTests"]),
+            testAction: .targets(["DomainTests", "DataTests"])
         ),
     ]
 )
