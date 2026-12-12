@@ -44,10 +44,11 @@ jobs:
           VERSION=$(sed -n 's/^tuist *= *"\(.*\)"/\1/p' mise.toml)
           URL="https://github.com/tuist/tuist/releases/download/$VERSION"
           cd "$RUNNER_TEMP"
-          curl -fsSL -O "$URL/tuist.zip" -O "$URL/SHASUMS256.txt"
-          test "$(awk '$2=="./tuist.zip"{print $1}' SHASUMS256.txt)" = "$(shasum -a 256 tuist.zip | cut -d' ' -f1)"
-          unzip -q tuist.zip -d tuist
+          time curl -fsSL -O "$URL/tuist.zip" -O "$URL/SHASUMS256.txt"
+          time test "$(awk '$2=="./tuist.zip"{print $1}' SHASUMS256.txt)" = "$(shasum -a 256 tuist.zip | cut -d' ' -f1)"
+          time unzip -q tuist.zip -d tuist
           echo "$RUNNER_TEMP/tuist" >> "$GITHUB_PATH"
+          uptime; ps -Ao pcpu,comm -r | head -8
       - name: Cache Swift packages
         uses: actions/cache@v6
         with:
@@ -67,6 +68,8 @@ jobs:
         run: |
           tuist install
           tuist generate --no-open
+      - name: Wait for simulator
+        run: time xcrun simctl bootstatus "$UDID"
       - name: Test
         run: |
           xcodebuild test \
