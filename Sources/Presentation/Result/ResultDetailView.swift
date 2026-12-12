@@ -51,7 +51,7 @@ struct ResultDetailView: View {
 
             Section("⑤ 정산") {
                 Row(title: "올해 낼 세금", amount: r.totalTax)
-                Row(title: "이미 낸 세금 (지방세 포함)", amount: r.prepaidIncomeTax + r.prepaidIncomeTax / 10)
+                Row(title: r.isPrepaidEstimated ? "이미 낸 세금 (추정, 지방세 포함)" : "이미 낸 세금 (지방세 포함)", amount: r.prepaidIncomeTax + r.prepaidIncomeTax / 10)
                 Row(title: r.refund >= 0 ? "돌려받을 돈" : "더 낼 돈", amount: abs(r.refund), bold: true)
             }
 

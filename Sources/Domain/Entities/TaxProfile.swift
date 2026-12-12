@@ -4,6 +4,8 @@ import Foundation
 public struct TaxProfile: Codable, Equatable, Sendable {
     public var salary: Int = 0
     public var prepaidIncomeTax: Int = 0
+    /// nil for profiles saved before this choice existed.
+    public var prepaidTaxSource: PrepaidTaxSource?
 
     public var isWoman = false
     public var isHouseholdHead = true
@@ -57,6 +59,10 @@ public struct TaxProfile: Codable, Equatable, Sendable {
 
     public var isEmpty: Bool { salary == 0 }
 
+    public var effectivePrepaidTaxSource: PrepaidTaxSource {
+        prepaidTaxSource ?? (prepaidIncomeTax > 0 ? .payslip : .estimate)
+    }
+
     /// Starting point for the next 귀속연도: keeps salary, family and housing, clears this year's spending.
     public func carriedOver() -> TaxProfile {
         var next = TaxProfile()
@@ -76,6 +82,13 @@ public struct TaxProfile: Codable, Equatable, Sendable {
         next.mortgageType = mortgageType
         return next
     }
+}
+
+public enum PrepaidTaxSource: String, Codable, CaseIterable, Sendable {
+    /// 근로소득 간이세액표로 추정
+    case estimate
+    /// 급여명세서 금액 직접 입력
+    case payslip
 }
 
 public struct CardSpending: Codable, Equatable, Sendable {

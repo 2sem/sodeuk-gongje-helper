@@ -236,8 +236,8 @@ private struct HeroCard: View {
                     Stat(title: "이미 낸 세금", value: model.result.prepaidIncomeTax + model.result.prepaidIncomeTax / 10)
                     Stat(title: "실효세율", text: Money.percent(model.result.effectiveRate))
                 }
-                if model.profile.prepaidIncomeTax == 0 {
-                    Label("이미 낸 세금(기납부세액)을 넣으면 환급액이 정확해져요", systemImage: "exclamationmark.circle")
+                if model.result.isPrepaidEstimated {
+                    Label("이미 낸 세금은 연봉으로 추정했어요. 급여명세서 금액을 넣으면 더 정확해요", systemImage: "exclamationmark.circle")
                         .font(.footnote)
                         .foregroundStyle(Theme.payment)
                 }

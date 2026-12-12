@@ -49,6 +49,8 @@ public struct TaxResult: Equatable, Sendable {
     public var determinedTax: Int
     public var localTax: Int
     public var prepaidIncomeTax: Int
+    /// `prepaidIncomeTax` came from 간이세액표, not the user's pay slips.
+    public var isPrepaidEstimated: Bool
     public var usedStandardCredit: Bool
     /// Marginal income-tax rate at the current tax base (지방소득세 제외).
     public var marginalRate: Double
