@@ -2,7 +2,6 @@ import ProjectDescription
 
 let bundlePrefix = "com.2sem.taxgongjehelper"
 let deploymentTargets: DeploymentTargets = .iOS("17.0")
-let logicDeploymentTargets: DeploymentTargets = .multiplatform(iOS: "17.0", macOS: "14.0")
 
 let baseSettings: SettingsDictionary = [
     "SWIFT_VERSION": "5.0",
@@ -12,16 +11,15 @@ let baseSettings: SettingsDictionary = [
 
 func framework(
     _ name: String,
-    destinations: Destinations = .iOS,
     dependencies: [TargetDependency] = [],
     resources: ResourceFileElements? = nil
 ) -> Target {
     .target(
         name: name,
-        destinations: destinations,
+        destinations: .iOS,
         product: .framework,
         bundleId: "\(bundlePrefix).\(name.lowercased())",
-        deploymentTargets: destinations.contains(.mac) ? logicDeploymentTargets : deploymentTargets,
+        deploymentTargets: deploymentTargets,
         sources: ["Sources/\(name)/**"],
         resources: resources,
         dependencies: dependencies,
@@ -32,10 +30,10 @@ func framework(
 func unitTests(_ name: String, testing target: String) -> Target {
     .target(
         name: name,
-        destinations: .iOS.union([.mac]),
+        destinations: .iOS,
         product: .unitTests,
         bundleId: "\(bundlePrefix).\(name.lowercased())",
-        deploymentTargets: logicDeploymentTargets,
+        deploymentTargets: deploymentTargets,
         sources: ["Tests/\(name)/**"],
         dependencies: [.target(name: target)],
         settings: .settings(base: baseSettings)
@@ -91,10 +89,9 @@ let project = Project(
             ],
             settings: .settings(base: baseSettings.merging(["OTHER_LDFLAGS": "$(inherited) -ObjC"]) { $1 })
         ),
-        framework("Domain", destinations: .iOS.union([.mac])),
+        framework("Domain"),
         framework(
             "Data",
-            destinations: .iOS.union([.mac]),
             dependencies: [
                 .target(name: "Domain"),
                 .external(name: "Supabase"),

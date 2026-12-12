@@ -65,7 +65,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
       - name: Test
         run: |
-          tuist test UnitTests --platform macos --no-selective-testing -- \
+          tuist test UnitTests --no-selective-testing -- \
             -derivedDataPath DerivedData \
             COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO
