@@ -40,8 +40,11 @@ jobs:
       - name: Cache Swift packages
         uses: actions/cache@v4
         with:
-          path: Tuist/.build
-          key: spm-${{ runner.os }}-${{ hashFiles('Tuist/Package.resolved') }}
+          path: |
+            Tuist/.build
+            ~/.cache/swifterpm
+            ~/.cache/tuist
+          key: spm-v2-${{ runner.os }}-${{ hashFiles('Tuist/Package.resolved') }}
 
       - name: Generate project
         run: |
@@ -60,7 +63,7 @@ jobs:
           echo "PROFILE_NAME=$(security cms -D -i "$IOS_PROFILE_PATH" | plutil -extract Name raw -)" >> "$GITHUB_ENV"
 
       - name: Install fastlane
-        run: sudo gem install fastlane
+        run: sudo gem install fastlane --no-document
 
       - name: Install certificate and set build number
         env:
@@ -104,7 +107,8 @@ jobs:
             -configuration Release \
             -destination generic/platform=iOS \
             -archivePath Output/Archive.xcarchive \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            COMPILER_INDEX_STORE_ENABLE=NO
 
       - name: Export IPA
         run: |
