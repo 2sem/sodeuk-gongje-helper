@@ -31,7 +31,7 @@ jobs:
   test:
     runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Boot simulator
@@ -39,9 +39,9 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" &
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
       - name: Cache Swift packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             Tuist/.build
@@ -49,7 +49,7 @@ jobs:
             ~/.cache/tuist
           key: spm-v2-${{ runner.os }}-${{ hashFiles('Tuist/Package.resolved') }}
       - name: Cache DerivedData
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: DerivedData/Build
           key: dd-${{ runner.os }}-${{ hashFiles('Tuist/Package.resolved', 'Project.swift') }}-${{ github.sha }}
