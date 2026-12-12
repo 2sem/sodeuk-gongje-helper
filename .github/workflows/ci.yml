@@ -66,13 +66,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
       - name: Boot simulator
         run: |
-          read -r SIM_ID SIM_OS SIM_NAME < <(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          runtimes = json.load(sys.stdin)["devices"]
-          for key in sorted((k for k in runtimes if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")], reverse=True):
-              for d in runtimes[key]:
+          read -r SIM_ID SIM_OS SIM_NAME < <(python3 -c '
+          import json, subprocess, sys
+          def simctl(kind):
+              return json.loads(subprocess.check_output(["xcrun", "simctl", "list", kind, "available", "-j"]))[kind]
+          devices = simctl("devices")
+          runtimes = [r for r in simctl("runtimes") if r.get("platform") == "iOS"]
+          for r in sorted(runtimes, key=lambda r: [int(x) for x in r["version"].split(".")], reverse=True):
+              for d in devices.get(r["identifier"], []):
                   if d["name"].startswith("iPhone"):
-                      print(d["udid"], key.split(".iOS-")[1].replace("-", "."), d["name"]); sys.exit()')
+                      print(d["udid"], r["version"], d["name"]); sys.exit()')
           echo "SIM_NAME=$SIM_NAME" >> "$GITHUB_ENV"
           echo "SIM_OS=$SIM_OS" >> "$GITHUB_ENV"
           xcrun simctl boot "$SIM_ID" || true
