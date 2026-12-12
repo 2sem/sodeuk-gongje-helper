@@ -39,7 +39,15 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" &
-      - uses: jdx/mise-action@v5
+      - name: Install Tuist
+        run: |
+          VERSION=$(sed -n 's/^tuist *= *"\(.*\)"/\1/p' mise.toml)
+          URL="https://github.com/tuist/tuist/releases/download/$VERSION"
+          cd "$RUNNER_TEMP"
+          curl -fsSL -O "$URL/tuist.zip" -O "$URL/SHASUMS256.txt"
+          test "$(awk '$2=="./tuist.zip"{print $1}' SHASUMS256.txt)" = "$(shasum -a 256 tuist.zip | cut -d' ' -f1)"
+          unzip -q tuist.zip -d tuist
+          echo "$RUNNER_TEMP/tuist" >> "$GITHUB_PATH"
       - name: Cache Swift packages
         uses: actions/cache@v6
         with:
