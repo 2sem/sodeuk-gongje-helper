@@ -35,15 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Tuist
-        run: |
-          VERSION=$(sed -n 's/^tuist *= *"\(.*\)"/\1/p' mise.toml)
-          URL="https://github.com/tuist/tuist/releases/download/$VERSION"
-          cd "$RUNNER_TEMP"
-          curl -fsSL -O "$URL/tuist.zip" -O "$URL/SHASUMS256.txt"
-          test "$(awk '$2=="./tuist.zip"{print $1}' SHASUMS256.txt)" = "$(shasum -a 256 tuist.zip | cut -d' ' -f1)"
-          unzip -q tuist.zip -d tuist
-          echo "$RUNNER_TEMP/tuist" >> "$GITHUB_PATH"
+      - uses: jdx/mise-action@v5
 
       - name: Cache Swift packages
         uses: actions/cache@v6
