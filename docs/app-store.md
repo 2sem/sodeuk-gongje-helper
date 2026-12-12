@@ -41,7 +41,25 @@
 ## 버전
 
 - 버전 1.0.0 (`MARKETING_VERSION`), 빌드 1 (`CURRENT_PROJECT_VERSION`), `Project.swift`에서 관리
-- 서명·업로드와 빌드 번호 올리기는 GitHub CD에서 처리 예정
+- 빌드 번호는 배포할 때 TestFlight의 마지막 번호 + 1로 자동 지정돼요.
+
+## 배포 (GitHub Actions + fastlane)
+
+Actions → **DEPLOY IOS** → Run workflow. `심사제출`을 끄면 TestFlight에만 올리고, 켜면 App Store 심사까지 제출해요. 메타데이터와 스크린샷은 App Store Connect에서 직접 관리해요.
+
+필요한 GitHub Secrets:
+
+| 이름 | 내용 |
+|---|---|
+| `APPLE_TEAM_ID` | 개발자 팀 ID |
+| `IOS_API_KEY` | App Store Connect API 키 JSON(`key_id`, `issuer_id`, `key`)을 base64로 인코딩한 값 |
+| `IOS_CERT_P12_DATA` | Apple Distribution 인증서 `.p12`의 base64 |
+| `IOS_CERT_P12_PWD` | `.p12` 비밀번호 |
+| `IOS_KEYCHAIN` | CI에서 만들 임시 키체인 이름 (아무 값) |
+| `IOS_KEYCHAIN_PWD` | 임시 키체인 비밀번호 (아무 값) |
+| `IOS_PROFILE_DATA` | `com.2sem.taxgongjehelper`용 App Store 프로비저닝 프로파일의 base64 |
+
+base64 만들기: `base64 -i 파일 | pbcopy`. 프로파일 이름은 프로파일 파일에서 자동으로 읽어요.
 
 ## 앱 아이콘
 

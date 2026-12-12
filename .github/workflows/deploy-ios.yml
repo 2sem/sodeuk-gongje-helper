@@ -1,0 +1,121 @@
+name: DEPLOY IOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      isReleasing:
+        description: '심사제출'
+        type: boolean
+        required: true
+        default: false
+      body:
+        description: 'TestFlight 변경사항'
+        required: false
+        default: '수정사항'
+
+concurrency:
+  group: ${{ github.ref }}/ios/deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: macos-26
+    permissions:
+      contents: read
+    env:
+      PACKAGE_NAME: com.2sem.taxgongjehelper
+      WORKSPACE: TaxGongjeHelper.xcworkspace
+      SCHEME: TaxGongjeHelper
+      IOS_CERT_PATH: cert.p12
+      IOS_PROFILE_PATH: profile.mobileprovision
+      IOS_KEY_PATH: api-key.json
+      LC_ALL: en_US.UTF-8
+      LANG: en_US.UTF-8
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jdx/mise-action@v2
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: Tuist/.build
+          key: spm-${{ runner.os }}-${{ hashFiles('Tuist/Package.resolved') }}
+
+      - name: Generate project
+        run: |
+          tuist install
+          tuist generate --no-open
+
+      - name: Decode signing files
+        env:
+          IOS_CERT_P12_DATA: ${{ secrets.IOS_CERT_P12_DATA }}
+          IOS_PROFILE_DATA: ${{ secrets.IOS_PROFILE_DATA }}
+          IOS_API_KEY: ${{ secrets.IOS_API_KEY }}
+        run: |
+          echo "$IOS_CERT_P12_DATA" | base64 --decode > "$IOS_CERT_PATH"
+          echo "$IOS_PROFILE_DATA" | base64 --decode > "$IOS_PROFILE_PATH"
+          echo "$IOS_API_KEY" | base64 --decode > "$IOS_KEY_PATH"
+          echo "PROFILE_NAME=$(security cms -D -i "$IOS_PROFILE_PATH" | plutil -extract Name raw -)" >> "$GITHUB_ENV"
+
+      - name: Install fastlane
+        run: sudo gem install fastlane
+
+      - name: Install certificate and set build number
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_CERT_PWD: ${{ secrets.IOS_CERT_P12_PWD }}
+          IOS_KEYCHAIN: ${{ secrets.IOS_KEYCHAIN }}
+          IOS_KEYCHAIN_PWD: ${{ secrets.IOS_KEYCHAIN_PWD }}
+        run: fastlane ios setup
+
+      - name: Create export options plist
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cat > exportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>teamID</key>
+            <string>$TEAM_ID</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>$PACKAGE_NAME</key>
+              <string>$PROFILE_NAME</string>
+            </dict>
+            <key>uploadSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination generic/platform=iOS \
+            -archivePath Output/Archive.xcarchive \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
+      - name: Export IPA
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath Output/Archive.xcarchive \
+            -exportPath Output/IPA \
+            -exportOptionsPlist exportOptions.plist
+          echo "IOS_IPA_PATH=$(ls Output/IPA/*.ipa | head -1)" >> "$GITHUB_ENV"
+
+      - name: Upload to TestFlight / App Store
+        env:
+          CHANGELOG: ${{ github.event.inputs.body }}
+          IS_RELEASING: ${{ github.event.inputs.isReleasing }}
+        run: fastlane ios upload
