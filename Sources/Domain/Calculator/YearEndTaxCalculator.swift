@@ -87,6 +87,7 @@ public struct YearEndTaxCalculator: Sendable {
         let determined = remainingTax
         let local = Int((Double(determined) * rules.localTaxRate).rounded(.down))
 
+        let prepaidEstimated = p.effectivePrepaidTaxSource == .estimate
         return TaxResult(
             taxYear: rules.taxYear,
             salary: salary,
@@ -98,7 +99,8 @@ public struct YearEndTaxCalculator: Sendable {
             taxCredits: credits.filter { $0.amount > 0 },
             determinedTax: determined,
             localTax: local,
-            prepaidIncomeTax: max(0, p.prepaidIncomeTax),
+            prepaidIncomeTax: prepaidEstimated ? estimatedPrepaidIncomeTax(p) : max(0, p.prepaidIncomeTax),
+            isPrepaidEstimated: prepaidEstimated,
             usedStandardCredit: standard,
             marginalRate: taxBase > 0 ? rules.incomeTax.marginalRate(at: taxBase) : rules.incomeTax.tiers.first?.rate ?? 0,
             cardThreshold: cardResult.threshold,

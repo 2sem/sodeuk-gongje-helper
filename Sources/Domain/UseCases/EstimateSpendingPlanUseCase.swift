@@ -110,6 +110,7 @@ public struct EstimateSpendingPlanUseCase: Sendable {
         base.leaseLoanRepayment = 0
         base.mortgageInterest = 0
         base.prepaidIncomeTax = 0
+        base.prepaidTaxSource = .payslip
         if base.nationalPension + base.healthInsurance + base.employmentInsurance == 0 {
             let estimate = calculator.estimatedSocialInsurance(salary: base.salary)
             base.nationalPension = estimate.nationalPension

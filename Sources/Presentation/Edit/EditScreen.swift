@@ -43,16 +43,33 @@ struct IncomeForm: View {
             }
 
             Section {
-                MoneyField(
-                    title: "이미 낸 소득세",
-                    value: $model.profile.prepaidIncomeTax,
-                    help: "회사가 매달 월급에서 미리 떼어 간 소득세(기납부세액) 합계예요. 지방소득세(소득세의 10%)는 빼고 넣어 주세요. 앱이 자동으로 더해서 계산해요."
-                )
-                MonthlyHelper(title: "급여명세서로 계산하기") { model.profile.prepaidIncomeTax = $0 }
+                Picker("계산 방법", selection: Binding(
+                    get: { model.profile.effectivePrepaidTaxSource },
+                    set: { model.profile.prepaidTaxSource = $0 }
+                )) {
+                    Text("연봉으로 추정").tag(PrepaidTaxSource.estimate)
+                    Text("급여명세서로 입력").tag(PrepaidTaxSource.payslip)
+                }
+                .pickerStyle(.segmented)
+                if model.profile.effectivePrepaidTaxSource == .estimate {
+                    LabeledContent("추정한 소득세", value: Money.won(model.result.prepaidIncomeTax))
+                        .monospacedDigit()
+                } else {
+                    MoneyField(
+                        title: "이미 낸 소득세",
+                        value: $model.profile.prepaidIncomeTax,
+                        help: "회사가 매달 월급에서 미리 떼어 간 소득세(기납부세액) 합계예요. 지방소득세(소득세의 10%)는 빼고 넣어 주세요. 앱이 자동으로 더해서 계산해요."
+                    )
+                    MonthlyHelper(title: "급여명세서로 계산하기") { model.profile.prepaidIncomeTax = $0 }
+                }
             } header: {
-                Text("기납부세액")
+                Text("이미 낸 소득세 (기납부세액)")
             } footer: {
-                Text("급여명세서의 '소득세' 칸 × 일한 개월 수예요. 지방소득세는 빼고 넣어 주세요.")
+                if model.profile.effectivePrepaidTaxSource == .estimate {
+                    Text("직장인은 회사가 매달 국세청 간이세액표대로 소득세를 떼어 가요. 총급여와 부양가족 수로 계산한 추정치라 실제와 다를 수 있어요. 급여명세서 금액을 넣으면 더 정확해요.")
+                } else {
+                    Text("급여명세서의 '소득세' 칸 × 일한 개월 수예요. 지방소득세는 빼고 넣어 주세요.")
+                }
             }
         }
     }

@@ -30,6 +30,8 @@ public struct TaxRules: Codable, Equatable, Sendable {
     public var growthFund: ProgressiveSchedule
     public var localTaxRate: Double
     public var socialInsurance: SocialInsurance
+    /// 근로소득 간이세액표. Older remote rows without it fall back to `Withholding.year2026`.
+    public var withholding: Withholding? = nil
 
     public struct Personal: Codable, Equatable, Sendable {
         public var basic: Int
@@ -290,6 +292,91 @@ public extension TaxRules {
             healthRate: 0.03595,
             longTermCareRate: 0.004724,
             employmentRate: 0.009
-        )
+        ),
+        withholding: .year2026
     )
+}
+
+public extension TaxRules {
+    /// Parameters that reproduce 소득세법 시행령 [별표 2] 근로소득 간이세액표.
+    /// The table uses its own 연금보험료·근로소득세액공제 assumptions, which differ from the year-end ones.
+    struct Withholding: Codable, Equatable, Sendable {
+        public var pensionRate: Double
+        public var pensionMonthlyFloor: Int
+        public var pensionMonthlyCap: Int
+        public var earnedIncomeCredit: EarnedIncomeCredit
+        /// 특별소득공제·특별세액공제 일부, by 총급여 band.
+        public var specialDeduction: [SpecialDeductionBand]
+        /// 공제대상가족 3명 이상: 총급여 중 이 금액을 넘는 부분의 `largeFamilyExtraRate`를 더 공제.
+        public var largeFamilyExtraOver: Int
+        public var largeFamilyExtraRate: Double
+        /// 8~20세 자녀 1명, 2명일 때 월 세액에서 빼는 금액. 3명부터는 1명당 `childReductionPerExtra`.
+        public var childReductions: [Int]
+        public var childReductionPerExtra: Int
+        public var childMinAge: Int
+        public var childMaxAge: Int
+        /// 월급여 이 금액부터는 표 대신 `highSalaryTiers` 계산식을 써요.
+        public var highSalaryFrom: Int
+        public var highSalaryTiers: [HighSalaryTier]
+        /// 소액부징수: 월 세액이 이 금액 미만이면 떼지 않아요.
+        public var minimumWithholding: Int
+
+        public struct SpecialDeductionBand: Codable, Equatable, Sendable {
+            public var salaryUpTo: Int?
+            /// [가족 1명, 2명, 3명 이상]
+            public var fixed: [Int]
+            public var rates: [Double]
+            /// 총급여 중 `reductionOver`를 넘는 금액의 `reductionRate`만큼 빼요.
+            public var reductionOver: Int
+            public var reductionRate: Double
+        }
+
+        public struct HighSalaryTier: Codable, Equatable, Sendable {
+            public var over: Int
+            public var add: Int
+            public var rate: Double
+            /// 초과 금액에 곱하는 비율 (98% 구간).
+            public var factor: Double
+        }
+
+        public static let year2026 = Withholding(
+            pensionRate: 0.045,
+            pensionMonthlyFloor: 400_000,
+            pensionMonthlyCap: 4_490_000,
+            earnedIncomeCredit: .init(
+                schedule: ProgressiveSchedule([
+                    .init(upTo: 500_000, rate: 0.55),
+                    .init(upTo: nil, rate: 0.30),
+                ]),
+                limits: [
+                    .init(salaryFrom: 0, salaryUpTo: 33_000_000, limitAtStart: 740_000, slope: 0, floor: 740_000),
+                    .init(salaryFrom: 33_000_000, salaryUpTo: 55_000_000, limitAtStart: 660_000, slope: 0, floor: 660_000),
+                    .init(salaryFrom: 55_000_000, salaryUpTo: 70_000_000, limitAtStart: 630_000, slope: 0, floor: 630_000),
+                    .init(salaryFrom: 70_000_000, salaryUpTo: nil, limitAtStart: 630_000, slope: 0.5, floor: 500_000),
+                ]
+            ),
+            specialDeduction: [
+                .init(salaryUpTo: 30_000_000, fixed: [3_100_000, 3_600_000, 5_000_000], rates: [0.04, 0.04, 0.07], reductionOver: 0, reductionRate: 0),
+                .init(salaryUpTo: 45_000_000, fixed: [3_100_000, 3_600_000, 5_000_000], rates: [0.04, 0.04, 0.07], reductionOver: 30_000_000, reductionRate: 0.05),
+                .init(salaryUpTo: 70_000_000, fixed: [3_100_000, 3_600_000, 5_000_000], rates: [0.015, 0.02, 0.05], reductionOver: 0, reductionRate: 0),
+                .init(salaryUpTo: nil, fixed: [3_100_000, 3_600_000, 5_000_000], rates: [0.005, 0.01, 0.03], reductionOver: 0, reductionRate: 0),
+            ],
+            largeFamilyExtraOver: 40_000_000,
+            largeFamilyExtraRate: 0.04,
+            childReductions: [20_830, 45_830],
+            childReductionPerExtra: 33_330,
+            childMinAge: 8,
+            childMaxAge: 20,
+            highSalaryFrom: 10_000_000,
+            highSalaryTiers: [
+                .init(over: 10_000_000, add: 25_000, rate: 0.35, factor: 0.98),
+                .init(over: 14_000_000, add: 1_397_000, rate: 0.38, factor: 0.98),
+                .init(over: 28_000_000, add: 6_610_600, rate: 0.40, factor: 0.98),
+                .init(over: 30_000_000, add: 7_394_600, rate: 0.40, factor: 1),
+                .init(over: 45_000_000, add: 13_394_600, rate: 0.42, factor: 1),
+                .init(over: 87_000_000, add: 31_034_600, rate: 0.45, factor: 1),
+            ],
+            minimumWithholding: 1_000
+        )
+    }
 }
