@@ -240,6 +240,10 @@ private struct HeroCard: View {
                     Label("이미 낸 세금은 연봉으로 추정했어요. 급여명세서 금액을 넣으면 더 정확해요", systemImage: "exclamationmark.circle")
                         .font(.footnote)
                         .foregroundStyle(Theme.payment)
+                } else if model.result.prepaidIncomeTax == 0 && model.profile.salary > 0 {
+                    Label("이미 낸 세금이 0원이에요. 급여명세서의 소득세를 넣거나 연봉으로 추정을 고르세요", systemImage: "exclamationmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.payment)
                 }
                 Button {
                     path.append(.result)
