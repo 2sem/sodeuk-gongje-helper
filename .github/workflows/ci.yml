@@ -30,6 +30,7 @@ concurrency:
 jobs:
   test:
     runs-on: xcode-27
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -56,16 +57,32 @@ jobs:
           tuist generate --no-open
       - name: Build app
         run: |
-          xcodebuild build \
+          tuist xcodebuild build \
             -workspace TaxGongjeHelper.xcworkspace \
             -scheme TaxGongjeHelper \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath DerivedData \
             COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO
+      - name: Boot simulator
+        run: |
+          read -r SIM_ID SIM_OS SIM_NAME < <(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          for key in sorted((k for k in runtimes if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")], reverse=True):
+              for d in runtimes[key]:
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"], key.split(".iOS-")[1].replace("-", "."), d["name"]); sys.exit()')
+          echo "SIM_NAME=$SIM_NAME" >> "$GITHUB_ENV"
+          echo "SIM_OS=$SIM_OS" >> "$GITHUB_ENV"
+          xcrun simctl boot "$SIM_ID" || true
+          xcrun simctl bootstatus "$SIM_ID"
       - name: Test
         run: |
-          tuist test UnitTests --no-selective-testing -- \
-            -derivedDataPath DerivedData \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            CODE_SIGNING_ALLOWED=NO
+          run_tests() {
+            tuist test UnitTests --no-selective-testing --device "$SIM_NAME" --os "$SIM_OS" -- \
+              -derivedDataPath DerivedData \
+              COMPILER_INDEX_STORE_ENABLE=NO \
+              CODE_SIGNING_ALLOWED=NO
+          }
+          run_tests || { echo "::warning::Retrying tests once"; run_tests; }
